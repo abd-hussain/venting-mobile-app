@@ -3673,4 +3673,30 @@ class VentingMobLocalizationsEn extends VentingMobLocalizations {
 
   @override
   String get ventor_home_notifications_soon => 'Notifications coming soon.';
+
+  @override
+  String get call_status_connecting => 'Connecting…';
+
+  @override
+  String get call_status_waiting => 'Waiting for the other person to join…';
+
+  @override
+  String get call_status_reconnecting => 'Connection lost — reconnecting…';
+
+  @override
+  String get call_status_other_reconnecting =>
+      'The other person lost connection. Waiting for them to come back…';
+
+  @override
+  String get call_ended_other_left => 'The other person left the call.';
+
+  @override
+  String get call_ended_connection_lost => 'The call was disconnected.';
+
+  @override
+  String get call_ended_failed =>
+      'Couldn\'t connect the call. Please try again.';
+
+  @override
+  String get call_ended_time_up => 'Your session time is up.';
 }

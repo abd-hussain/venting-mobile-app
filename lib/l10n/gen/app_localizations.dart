@@ -6576,6 +6576,54 @@ abstract class VentingMobLocalizations {
   /// In en, this message translates to:
   /// **'Notifications coming soon.'**
   String get ventor_home_notifications_soon;
+
+  /// No description provided for @call_status_connecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get call_status_connecting;
+
+  /// No description provided for @call_status_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the other person to join…'**
+  String get call_status_waiting;
+
+  /// No description provided for @call_status_reconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost — reconnecting…'**
+  String get call_status_reconnecting;
+
+  /// No description provided for @call_status_other_reconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person lost connection. Waiting for them to come back…'**
+  String get call_status_other_reconnecting;
+
+  /// No description provided for @call_ended_other_left.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person left the call.'**
+  String get call_ended_other_left;
+
+  /// No description provided for @call_ended_connection_lost.
+  ///
+  /// In en, this message translates to:
+  /// **'The call was disconnected.'**
+  String get call_ended_connection_lost;
+
+  /// No description provided for @call_ended_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect the call. Please try again.'**
+  String get call_ended_failed;
+
+  /// No description provided for @call_ended_time_up.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session time is up.'**
+  String get call_ended_time_up;
 }
 
 class _VentingMobLocalizationsDelegate

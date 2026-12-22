@@ -5,12 +5,20 @@ class SessionCallCredentials {
     required this.callToken,
     required this.channelId,
     required this.expiresAt,
+    this.serverUrl = '',
+    this.maxDurationSeconds,
     this.iceServers = const [],
   });
 
   final String callToken;
   final String channelId;
   final String expiresAt;
+
+  /// LiveKit server URL (wss://...).
+  final String serverUrl;
+
+  /// Booked call length from the server, if provided.
+  final int? maxDurationSeconds;
   final List<SessionCallIceServer> iceServers;
 }
 
@@ -25,6 +33,8 @@ SessionCallCredentials sessionCallCredentialsFromApi(SessionJoinData data) {
     callToken: data.call_token.trim(),
     channelId: data.channel_id.trim(),
     expiresAt: data.expires_at.trim(),
+    serverUrl: data.server_url.trim(),
+    maxDurationSeconds: data.max_duration_seconds,
     iceServers: (data.ice_servers ?? const <SessionJoinIceServerModel>[])
         .map(
           (server) => SessionCallIceServer(

@@ -22,6 +22,8 @@ _SessionJoinData _$SessionJoinDataFromJson(Map<String, dynamic> json) =>
       call_token: json['call_token'] as String? ?? '',
       channel_id: json['channel_id'] as String? ?? '',
       expires_at: json['expires_at'] as String? ?? '',
+      server_url: json['server_url'] as String? ?? '',
+      max_duration_seconds: (json['max_duration_seconds'] as num?)?.toInt(),
       ice_servers: (json['ice_servers'] as List<dynamic>?)
           ?.map(
             (e) =>
@@ -35,6 +37,8 @@ Map<String, dynamic> _$SessionJoinDataToJson(_SessionJoinData instance) =>
       'call_token': instance.call_token,
       'channel_id': instance.channel_id,
       'expires_at': instance.expires_at,
+      'server_url': instance.server_url,
+      'max_duration_seconds': instance.max_duration_seconds,
       'ice_servers': instance.ice_servers,
     };
 

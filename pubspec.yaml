@@ -44,7 +44,7 @@ dependencies:
   video_player: ^2.10.1
   intl: 0.20.2
   google_fonts: ^8.2.0
-  device_info_plus: ^11.1.0
+  device_info_plus: ^12.3.0
   overlay_support: ^2.1.0
   api_client: any
   internet_connection: any
@@ -64,6 +64,8 @@ dependencies:
   sign_in_with_apple: ^8.1.0
   crypto: ^3.0.7
 
+  shimmer_manager: any
+  livekit_client: ^2.11.0
 dependency_overrides:
   # Workaround for iOS simulator crash: DOBJC_initializeApi / objective_c.framework
   # https://github.com/flutter/flutter/issues/186794

@@ -3641,4 +3641,29 @@ class VentingMobLocalizationsAr extends VentingMobLocalizations {
 
   @override
   String get ventor_home_notifications_soon => 'الإشعارات قادمة قريبًا.';
+
+  @override
+  String get call_status_connecting => 'جارٍ الاتصال…';
+
+  @override
+  String get call_status_waiting => 'بانتظار انضمام الطرف الآخر…';
+
+  @override
+  String get call_status_reconnecting => 'انقطع الاتصال — جارٍ إعادة الاتصال…';
+
+  @override
+  String get call_status_other_reconnecting =>
+      'انقطع اتصال الطرف الآخر. بانتظار عودته…';
+
+  @override
+  String get call_ended_other_left => 'غادر الطرف الآخر المكالمة.';
+
+  @override
+  String get call_ended_connection_lost => 'انقطعت المكالمة.';
+
+  @override
+  String get call_ended_failed => 'تعذّر الاتصال. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get call_ended_time_up => 'انتهى وقت جلستك.';
 }

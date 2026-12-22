@@ -2,7 +2,8 @@
 
 > **Product:** Flutter Web admin CMS for Venting  
 > **Companions:** [`database-schema.md`](./database-schema.md) · [`api-endpoints.md`](./api-endpoints.md) · [`api-usage-guide.md`](./api-usage-guide.md)  
-> **Purpose:** Define how ops/admins manage the mobile app — users, approvals, content, money, safety, and analytics.
+> **Purpose:** Define how ops/admins manage the mobile app — users, approvals, content, money, safety, and analytics.  
+> **Synced:** Sep 2026 — matches current BE/mobile: **instant call removed**; session book / join / end / rating / report wired; listener online status (`#31`) gated by profile approval.
 
 ---
 
@@ -18,7 +19,7 @@ A **Flutter Web CMS** used only by internal staff (ops, support, finance, conten
 | Mobile APIs | **Never** call `/v1/auth/*` mobile register from the portal for customer ops |
 | Analytics | Google Analytics 4 (GA4) in the portal UI + optional BigQuery / Measurement Protocol for product events |
 
-**Out of scope for v1:** building the VoIP provider console, editing raw call recordings, or running SQL from the UI.
+**Out of scope for v1:** building the VoIP media console, editing raw call recordings, or running SQL from the UI. (Mobile already calls `#51` join / `#52` end for session lifecycle; WebRTC media remains a future provider integration.)
 
 ---
 
@@ -29,8 +30,8 @@ A **Flutter Web CMS** used only by internal staff (ops, support, finance, conten
 | **Dashboard** | KPIs, charts, alerts queue — incl. **registrations vs account deletions** (all-time + this month) | Read-only aggregates from `users` |
 | **Listener review** | Approve / reject **whole listener profiles** (all registration data + identity + media) | Sets `listener_profiles.profile_status`; on reject, sets `steps_to_refill` |
 | **Users** | Search ventors/listeners, suspend, force logout, soft-delete | `users.is_active`, `deleted_at` |
-| **Sessions** | Inspect bookings, cancel/refund edge cases | `sessions`, `session_payments` |
-| **Reports & safety** | Triage `session_reports`, ban/warn | User flags + notifications |
+| **Sessions** | Inspect bookings (nearest / scheduled only), cancel/refund, view join/end metadata | `sessions`, `session_requests`, `session_payments` |
+| **Reports & safety** | Triage `session_reports` (from mobile `#55`), ban/warn | User flags + notifications |
 | **Earnings & payouts** | Approve/reject payouts, adjust wallet | `payouts`, ledger adjustments |
 | **Catalogs** | Languages (**one** speaking-language table with `flag_emoji` / `flag_url`), comfort areas / interests (with `icon_emoji` / `icon_url`), experiences, boundaries | Lookup tables used by registration |
 | **Rewards & promo** | CRUD offers, promo codes | Rewards tab + checkout |
@@ -89,7 +90,7 @@ flowchart LR
 
 ### 4.1 Existing mobile schema (reuse — do not duplicate)
 
-From [`database-schema.md`](./database-schema.md): **44 tables**.
+From [`database-schema.md`](./database-schema.md): **~43–45 mobile tables** (instant-call columns removed).
 
 Portal **reads/writes** these heavily:
 
@@ -126,9 +127,19 @@ Portal **reads/writes** these heavily:
 
 | Metric | Count |
 |--------|------:|
-| Existing mobile tables | **43** |
+| Existing mobile tables | **~43–45** (see [`database-schema.md`](./database-schema.md)) |
 | **New CMS tables** | **12** |
-| **Grand total tables** | **55** |
+| **Grand total tables** | **~55–57** |
+
+**Product schema notes (mobile BE — already applied):**
+
+| Removed / not used | Notes |
+|--------------------|-------|
+| `SessionTimeMode.instant` | Enum is now `nearest` \| `scheduled` only |
+| `sessions.is_instant`, `session_requests.is_instant` | Dropped (migration `032_drop_instant_call`) |
+| `listener_profiles.accept_instant_calls`, `listener_availability_settings.accept_instant_calls` | Dropped |
+| Feature flag `instant_match_enabled` | Deleted from `app_feature_flags` — **do not re-seed** |
+| Mobile `POST /v1/sessions/instant-match` (#41) | Removed — booking is only `#42 POST /v1/sessions` |
 
 ---
 
@@ -230,6 +241,8 @@ Append-only. Never update/delete from app code.
 
 Mobile fetches via a small public/config endpoint or remote-config SDK.
 
+**Do not seed:** `instant_match_enabled` (instant match / surprise-me was removed from product). Useful seeds: `maintenance_mode_enabled`, `voice_change_enabled`, `tips_enabled`, `point_packages_enabled`.
+
 ---
 
 ### 52. `app_config_kv`
@@ -243,8 +256,8 @@ Mobile fetches via a small public/config endpoint or remote-config SDK.
 
 Examples: `earnings_tiers`, `voice_change_fee`, `min_payout_amount`, `support_email`.
 
+---
 
-### 53. `cms_pages`
 ### 53. `cms_pages`
 
 | Column | Type | Notes |
@@ -306,11 +319,12 @@ Also set `users.is_active = false` on ban/suspend.
 |-------|-----|-----|
 | `listener_identity_verifications` | `reviewed_by_admin_id` UUID? | Who approved ID |
 | `listener_profiles` | `reviewed_by_admin_id`, `reviewed_at`, `rejection_reason` | Portal review UX |
+| `sessions` | ensure `ended_by` VARCHAR(16)?, `actual_duration_seconds` | Written by mobile `#52` end-session |
 | `session_reports` | `assigned_admin_id`, `resolved_at`, `resolution_note` | Triage queue |
 | `payouts` | `reviewed_by_admin_id`, `admin_note` | Finance approval |
 | `users` | `suspended_until` TIMESTAMPTZ? | Timed suspensions |
 
-These are **columns**, not new tables.
+These are **columns**, not new tables. Do **not** add `is_instant` / `accept_instant_calls` — those were dropped from mobile BE.
 
 ---
 
@@ -344,9 +358,9 @@ Practical delivery:
 |-------|----------:|------|
 | **MVP** | **~45** | Login, dashboard, listener approve, users, reports, payouts list/approve, audit |
 | **v1 complete** | **~100** | Full CMS as below |
-| Mobile public APIs (unchanged) | **73** | App contract stays |
+| Mobile public APIs | **~93** | App contract in [`api-endpoints.md`](./api-endpoints.md) — **#41 instant-match removed**; book is `#42` only |
 
-**Grand API surface for the product:** ~**173** (73 mobile + ~100 admin). Admin never replaces mobile endpoints.
+**Grand API surface for the product:** ~**193** (~93 mobile + ~100 admin). Admin never replaces mobile endpoints.
 
 All admin routes: prefix `/v1/admin`, auth `Authorization: Bearer {adminAccessToken}`, require permission checks.
 
@@ -376,7 +390,7 @@ All admin routes: prefix `/v1/admin`, auth `Authorization: Bearer {adminAccessTo
 | A7 | `GET` | `/v1/admin/stats/users` | Signups by day/role; active vs suspended; optional trend series for registrations & deletions |
 | A8 | `GET` | `/v1/admin/stats/sessions` | Booked / completed / cancelled / missed trends |
 | A9 | `GET` | `/v1/admin/stats/revenue` | Payments, tips, refunds, discounts |
-| A10 | `GET` | `/v1/admin/stats/listeners` | Online now, by tier, by country, approval funnel |
+| A10 | `GET` | `/v1/admin/stats/listeners` | Online now (`is_online` via mobile `#31`), by tier, by country, approval funnel |
 | A11 | `GET` | `/v1/admin/stats/wellness` | Mood check-in distribution (aggregated, privacy-safe) |
 
 Query params: `from`, `to`, `granularity` (`day`\|`week`\|`month`).
@@ -470,7 +484,7 @@ Query params: `from`, `to`, `granularity` (`day`\|`week`\|`month`).
 | A22 | `GET` | `/v1/admin/listeners/queue` | `under_review` queue (sorted oldest first) |
 | A23 | `GET` | `/v1/admin/listeners/{listenerId}` | Full profile + tags + availability + latest identity attempt |
 | A24 | `GET` | `/v1/admin/listeners/{listenerId}/identity` | ID docs + selfie URLs (signed) — read-only section of dossier |
-| A25 | `POST` | `/v1/admin/listeners/{listenerId}/approve` | Set `profile_status = approved`, `is_verified = true`, `can_go_online = true` |
+| A25 | `POST` | `/v1/admin/listeners/{listenerId}/approve` | Set `profile_status = approved`, `is_verified = true` (unlocks mobile `#31` go-online) |
 | A26 | `POST` | `/v1/admin/listeners/{listenerId}/reject` | Set `profile_status = rejected`; body below |
 | A27 | `POST` | `/v1/admin/identity/{verificationId}/decide` | **Deprecated** — use A25/A26 whole-profile decision. Keep only for audit/history on a verification row |
 
@@ -481,22 +495,56 @@ Query params: `from`, `to`, `granularity` (`day`\|`week`\|`month`).
 | `reason` | yes | Shown to listener (`rejection_reason` in `#29`) |
 | `steps_to_refill` | yes | Array of setup step ids from `#29` (e.g. `identity_verification`, `voice_intro`, `about_you`). Server sets those steps to `pending` / `needs_refill` in setup progress |
 
-**On approve (A25):** `profile_status = approved`, notify listener, audit log, listener may go online (`can_go_online`).
+**On approve (A25):** `profile_status = approved`, notify listener, audit log. Mobile `#29` returns `can_go_online = true`; listener may call `#31 PATCH /v1/listeners/me/online-status` with `is_online: true`.
 
-**On reject (A26):** `profile_status = rejected`, persist `steps_to_refill` + `rejection_reason`, notify listener, force offline. Listener fixes flagged steps via registration/edit flows, then profile returns to `under_review` on resubmit.
+**On reject (A26):** `profile_status = rejected`, persist `steps_to_refill` + `rejection_reason`, notify listener, force offline (`is_online = false`). Listener fixes flagged steps via registration/edit flows, then profile returns to `under_review` on resubmit. Mobile `#31` must reject `is_online: true` while not approved.
 
 ---
 
 ### 7.5 Sessions (6)
 
+> Booking model (mobile): **nearest** or **scheduled** only. There is **no** instant / surprise-me path.
+
 | # | Method | Path | Use |
 |--:|--------|------|-----|
-| A28 | `GET` | `/v1/admin/sessions` | Filter status, date, user |
-| A29 | `GET` | `/v1/admin/sessions/{sessionId}` | Detail + payment + ratings |
+| A28 | `GET` | `/v1/admin/sessions` | Filter status, date, user, `call_mode`, `time_mode` |
+| A29 | `GET` | `/v1/admin/sessions/{sessionId}` | Detail + payment + ratings + join/end fields |
 | A30 | `POST` | `/v1/admin/sessions/{sessionId}/cancel` | Admin cancel |
 | A31 | `POST` | `/v1/admin/sessions/{sessionId}/refund` | Full/partial refund |
-| A32 | `GET` | `/v1/admin/session-requests` | Pending/expired requests debug |
+| A32 | `GET` | `/v1/admin/session-requests` | Pending/expired/accepted requests debug |
 | A33 | `GET` | `/v1/admin/sessions/{sessionId}/timeline` | Status history if you store events (or derived) |
+
+#### Session detail fields admins should see (A29)
+
+| Field | Source | Notes |
+|-------|--------|-------|
+| `status` | `sessions` | `upcoming` → `live` → `completed` / `cancelled` / `missed` |
+| `time_mode` | `sessions` | `nearest` \| `scheduled` only |
+| `call_mode` | `sessions` | `voice` \| `video` |
+| `speech_language` | `sessions` | Catalog language id (mobile `#42` / `#51`) |
+| `voice_change_enabled` | `sessions` | Checkout option |
+| `scheduled_at` / `started_at` / `ended_at` | `sessions` | Timeline |
+| `actual_duration_seconds` | `sessions` | Written by mobile `#52` end |
+| `ended_by` | `sessions` | `ventor` \| `listener` from `#52` |
+| `call_channel_id` | `sessions` | VoIP channel from `#51` join |
+| Payment | `session_payments` | amount, fees, discount, tip, refund |
+| Ventor rating | `session_ratings` | Mobile `#53` |
+| Listener feedback | `session_listener_feedback` | Mobile `#54` |
+| Reports | `session_reports` | Mobile `#55` |
+
+#### Mobile session lifecycle (for ops context)
+
+```text
+Ventor checkout  #42 POST /v1/sessions
+  → session_requests (accepted) + sessions (upcoming) + session_payments (paid)
+Either party     #51 POST /v1/sessions/{id}/join   → call credentials / channel
+Either party     #52 POST /v1/sessions/{id}/end    → completed + duration + ended_by
+Ventor           #53 rating (+ optional tip)
+Listener         #54 feedback
+Either           #55 report (safety queue → A34)
+```
+
+Admin cancel/refund (A30/A31) is for edge cases when mobile cancel `#45` is insufficient.
 
 ---
 
@@ -657,7 +705,6 @@ Mobile may expose public `GET /v1/cms/pages/{slug}` and `GET /v1/cms/banners` (2
 
 > **Static legal/help:** Terms, Privacy, and Help are **6 static HTML files** (EN/AR) hosted at `webContentBaseUrl` — see mobile [`docs/static-web/`](./static-web/README.md). Not portal CMS tables or mobile REST endpoints.
 
-### 7.14 Admins
 ### 7.14 Admins & RBAC (7)
 
 | # | Method | Path | Use |
@@ -702,8 +749,8 @@ Mobile may expose public `GET /v1/cms/pages/{slug}` and `GET /v1/cms/banners` (2
 | `/reviews` | Listener approval queue | A22–A27 |
 | `/users` | User directory | A12–A21 |
 | `/users/:id` | User dossier + notes | A13, A92–A93, A37–A38 |
-| `/sessions` | Sessions | A28–A33 |
-| `/reports` | Safety queue | A34–A36 |
+| `/sessions` | Sessions (nearest/scheduled; join/end metadata) | A28–A33 |
+| `/reports` | Safety queue (from mobile `#55`) | A34–A36 |
 | `/payouts` | Finance | A41–A47 |
 | `/catalogs` | Lookups — languages (`flag_emoji` / `flag_url`), comfort areas (`icon_emoji` / `icon_url`), boundaries (`icon_emoji` / `icon_url`) | A48–A52 (+ media upload) |
 | `/rewards` | Offers + **point packages** | A53–A56, A65–A68 |
@@ -765,7 +812,7 @@ Mobile may expose public `GET /v1/cms/pages/{slug}` and `GET /v1/cms/banners` (2
 
 ### 9.5 Product analytics (app) — admin only consumes
 
-Backend or mobile already should emit (to Firebase/GA4): `sign_up`, `listener_submit_review`, `session_booked`, `session_completed`, `reward_redeem`, `payout_requested`.
+Backend or mobile already should emit (to Firebase/GA4): `sign_up`, `listener_submit_review`, `session_booked` (`#42`), `session_joined` (`#51`), `session_completed` (`#52`), `session_rated` (`#53`/`#54`), `session_reported` (`#55`), `reward_redeem`, `payout_requested`, `listener_go_online` (`#31`).
 
 Admin **dashboard stats (A6–A11)** come from **Postgres**, not from GA — GA is for behavior/funnels; SQL is for money and ops queues. User **registrations** (`users.created_at`) and **account deletions** (`users.deleted_at` from mobile `#5`) are core dashboard KPIs on A6 — see §7.2.1.
 
@@ -803,7 +850,7 @@ Admin **dashboard stats (A6–A11)** come from **Postgres**, not from GA — GA 
 
 ### 11.2 Triage a report
 
-1. `A34` open reports → `A35` detail  
+1. `A34` open reports → `A35` detail (reports arrive from mobile `#55` after call / rating)  
 2. Optional `A37` warn/suspend/ban  
 3. `A36` close report with note  
 4. Audit + optional notification to reporter
@@ -818,7 +865,14 @@ Admin **dashboard stats (A6–A11)** come from **Postgres**, not from GA — GA 
 ### 11.4 Ship a promo
 
 1. Content/ops `A58` create code  
-2. Mobile checkout already uses `#73 POST /v1/promo/validate`
+2. Mobile checkout uses `#73 POST /v1/promo/validate`, then `#42 POST /v1/sessions` with `promo_code`
+
+### 11.5 Inspect a completed session
+
+1. `/sessions` → `A28` filter by user/date/status  
+2. `A29` detail: payment, `call_mode`, `speech_language`, `time_mode`, `ended_by`, `actual_duration_seconds`  
+3. Check ratings (`#53` / `#54`) and any linked reports (`#55` → A34)  
+4. If money issue: `A31` refund (prefer ledger reverse; never delete payment rows)
 
 ---
 
@@ -838,13 +892,13 @@ Admin **dashboard stats (A6–A11)** come from **Postgres**, not from GA — GA 
 
 | Item | Count |
 |------|------:|
-| Mobile app REST APIs (existing spec) | **73** |
+| Mobile app REST APIs (current spec) | **~93** (#41 instant-match removed) |
 | **New Admin/CMS REST APIs** | **≈ 100** (MVP ~45) |
 | **Optional public CMS read APIs for mobile** | **+2** |
-| Existing DB tables | **43** |
+| Existing DB tables (mobile) | **~43–45** |
 | **New DB tables for portal** | **12** |
-| **Total DB tables** | **55** |
-| Recommended column patches on existing tables | **~5 tables** |
+| **Total DB tables** | **~55–57** |
+| Recommended column patches on existing tables | **~6 tables** |
 | Portal top-level modules / main screens | **~18** |
 | Staff roles | **6** |
 | GA4 properties | **2** (app + admin) |
@@ -899,10 +953,24 @@ Share DTOs / OpenAPI with the mobile backend; do **not** import mobile UI packag
 
 | Doc | Role |
 |-----|------|
-| [`database-schema.md`](./database-schema.md) | Mobile 44 tables |
-| [`api-endpoints.md`](./api-endpoints.md) | Mobile 73 APIs |
+| [`database-schema.md`](./database-schema.md) | Mobile tables (no `is_instant` / `accept_instant_calls`) |
+| [`api-endpoints.md`](./api-endpoints.md) | Mobile ~93 APIs (`#42` book, `#51` join, `#52` end, `#53`–`#55` feedback) |
 | [`api-usage-guide.md`](./api-usage-guide.md) | Where mobile calls APIs |
 | **This doc** | CMS product, +12 tables, ~100 admin APIs, GA |
+
+---
+
+## 17. Product sync changelog (admin impact)
+
+| Change (BE + mobile) | Admin CMS impact |
+|----------------------|------------------|
+| Removed instant match / `time_mode=instant` | Sessions filters: only `nearest` \| `scheduled`. No “instant” column or queue. Do not seed `instant_match_enabled`. |
+| Removed `accept_instant_calls` | Listener dossier availability: session lengths / break / weekly slots only |
+| `#42 POST /v1/sessions` books + pays | Session list shows paid upcoming bookings from checkout |
+| `#51 join` / `#52 end` | Session detail shows channel, `ended_by`, `actual_duration_seconds` |
+| `#53` rating / `#54` feedback / `#55` reports | Ratings + safety queues (A39 / A40 / A34) |
+| `#31` online-status | Approve listener before go-online works; reject forces offline |
+| Listener dashboard online toggle | A10 “online now” reflects `#31`, not a separate availability field |
 
 ---
 

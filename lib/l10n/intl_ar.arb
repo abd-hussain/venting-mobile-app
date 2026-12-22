@@ -2811,5 +2811,21 @@
   "ventor_home_motivation": "خطوات صغيرة كل يوم تصنع تغييرات كبيرة.",
   "@ventor_home_motivation": {},
   "ventor_home_notifications_soon": "الإشعارات قادمة قريبًا.",
-  "@ventor_home_notifications_soon": {}
+  "@ventor_home_notifications_soon": {},
+  "call_status_connecting": "جارٍ الاتصال…",
+  "@call_status_connecting": {},
+  "call_status_waiting": "بانتظار انضمام الطرف الآخر…",
+  "@call_status_waiting": {},
+  "call_status_reconnecting": "انقطع الاتصال — جارٍ إعادة الاتصال…",
+  "@call_status_reconnecting": {},
+  "call_status_other_reconnecting": "انقطع اتصال الطرف الآخر. بانتظار عودته…",
+  "@call_status_other_reconnecting": {},
+  "call_ended_other_left": "غادر الطرف الآخر المكالمة.",
+  "@call_ended_other_left": {},
+  "call_ended_connection_lost": "انقطعت المكالمة.",
+  "@call_ended_connection_lost": {},
+  "call_ended_failed": "تعذّر الاتصال. يرجى المحاولة مرة أخرى.",
+  "@call_ended_failed": {},
+  "call_ended_time_up": "انتهى وقت جلستك.",
+  "@call_ended_time_up": {}
 }

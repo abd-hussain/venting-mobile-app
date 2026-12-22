@@ -20,6 +20,8 @@ abstract class SessionJoinData with _$SessionJoinData {
     @Default('') String call_token,
     @Default('') String channel_id,
     @Default('') String expires_at,
+    @Default('') String server_url,
+    int? max_duration_seconds,
     List<SessionJoinIceServerModel>? ice_servers,
   }) = _SessionJoinData;
 

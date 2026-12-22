@@ -299,7 +299,7 @@ $SessionJoinDataCopyWith<$Res> get data {
 /// @nodoc
 mixin _$SessionJoinData {
 
- String get call_token; String get channel_id; String get expires_at; List<SessionJoinIceServerModel>? get ice_servers;
+ String get call_token; String get channel_id; String get expires_at; String get server_url; int? get max_duration_seconds; List<SessionJoinIceServerModel>? get ice_servers;
 /// Create a copy of SessionJoinData
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -312,16 +312,16 @@ $SessionJoinDataCopyWith<SessionJoinData> get copyWith => _$SessionJoinDataCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionJoinData&&(identical(other.call_token, call_token) || other.call_token == call_token)&&(identical(other.channel_id, channel_id) || other.channel_id == channel_id)&&(identical(other.expires_at, expires_at) || other.expires_at == expires_at)&&const DeepCollectionEquality().equals(other.ice_servers, ice_servers));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionJoinData&&(identical(other.call_token, call_token) || other.call_token == call_token)&&(identical(other.channel_id, channel_id) || other.channel_id == channel_id)&&(identical(other.expires_at, expires_at) || other.expires_at == expires_at)&&(identical(other.server_url, server_url) || other.server_url == server_url)&&(identical(other.max_duration_seconds, max_duration_seconds) || other.max_duration_seconds == max_duration_seconds)&&const DeepCollectionEquality().equals(other.ice_servers, ice_servers));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,call_token,channel_id,expires_at,const DeepCollectionEquality().hash(ice_servers));
+int get hashCode => Object.hash(runtimeType,call_token,channel_id,expires_at,server_url,max_duration_seconds,const DeepCollectionEquality().hash(ice_servers));
 
 @override
 String toString() {
-  return 'SessionJoinData(call_token: $call_token, channel_id: $channel_id, expires_at: $expires_at, ice_servers: $ice_servers)';
+  return 'SessionJoinData(call_token: $call_token, channel_id: $channel_id, expires_at: $expires_at, server_url: $server_url, max_duration_seconds: $max_duration_seconds, ice_servers: $ice_servers)';
 }
 
 
@@ -332,7 +332,7 @@ abstract mixin class $SessionJoinDataCopyWith<$Res>  {
   factory $SessionJoinDataCopyWith(SessionJoinData value, $Res Function(SessionJoinData) _then) = _$SessionJoinDataCopyWithImpl;
 @useResult
 $Res call({
- String call_token, String channel_id, String expires_at, List<SessionJoinIceServerModel>? ice_servers
+ String call_token, String channel_id, String expires_at, String server_url, int? max_duration_seconds, List<SessionJoinIceServerModel>? ice_servers
 });
 
 
@@ -349,12 +349,14 @@ class _$SessionJoinDataCopyWithImpl<$Res>
 
 /// Create a copy of SessionJoinData
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? call_token = null,Object? channel_id = null,Object? expires_at = null,Object? ice_servers = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? call_token = null,Object? channel_id = null,Object? expires_at = null,Object? server_url = null,Object? max_duration_seconds = freezed,Object? ice_servers = freezed,}) {
   return _then(_self.copyWith(
 call_token: null == call_token ? _self.call_token : call_token // ignore: cast_nullable_to_non_nullable
 as String,channel_id: null == channel_id ? _self.channel_id : channel_id // ignore: cast_nullable_to_non_nullable
 as String,expires_at: null == expires_at ? _self.expires_at : expires_at // ignore: cast_nullable_to_non_nullable
-as String,ice_servers: freezed == ice_servers ? _self.ice_servers : ice_servers // ignore: cast_nullable_to_non_nullable
+as String,server_url: null == server_url ? _self.server_url : server_url // ignore: cast_nullable_to_non_nullable
+as String,max_duration_seconds: freezed == max_duration_seconds ? _self.max_duration_seconds : max_duration_seconds // ignore: cast_nullable_to_non_nullable
+as int?,ice_servers: freezed == ice_servers ? _self.ice_servers : ice_servers // ignore: cast_nullable_to_non_nullable
 as List<SessionJoinIceServerModel>?,
   ));
 }
@@ -440,10 +442,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String call_token,  String channel_id,  String expires_at,  List<SessionJoinIceServerModel>? ice_servers)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String call_token,  String channel_id,  String expires_at,  String server_url,  int? max_duration_seconds,  List<SessionJoinIceServerModel>? ice_servers)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SessionJoinData() when $default != null:
-return $default(_that.call_token,_that.channel_id,_that.expires_at,_that.ice_servers);case _:
+return $default(_that.call_token,_that.channel_id,_that.expires_at,_that.server_url,_that.max_duration_seconds,_that.ice_servers);case _:
   return orElse();
 
 }
@@ -461,10 +463,10 @@ return $default(_that.call_token,_that.channel_id,_that.expires_at,_that.ice_ser
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String call_token,  String channel_id,  String expires_at,  List<SessionJoinIceServerModel>? ice_servers)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String call_token,  String channel_id,  String expires_at,  String server_url,  int? max_duration_seconds,  List<SessionJoinIceServerModel>? ice_servers)  $default,) {final _that = this;
 switch (_that) {
 case _SessionJoinData():
-return $default(_that.call_token,_that.channel_id,_that.expires_at,_that.ice_servers);case _:
+return $default(_that.call_token,_that.channel_id,_that.expires_at,_that.server_url,_that.max_duration_seconds,_that.ice_servers);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -481,10 +483,10 @@ return $default(_that.call_token,_that.channel_id,_that.expires_at,_that.ice_ser
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String call_token,  String channel_id,  String expires_at,  List<SessionJoinIceServerModel>? ice_servers)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String call_token,  String channel_id,  String expires_at,  String server_url,  int? max_duration_seconds,  List<SessionJoinIceServerModel>? ice_servers)?  $default,) {final _that = this;
 switch (_that) {
 case _SessionJoinData() when $default != null:
-return $default(_that.call_token,_that.channel_id,_that.expires_at,_that.ice_servers);case _:
+return $default(_that.call_token,_that.channel_id,_that.expires_at,_that.server_url,_that.max_duration_seconds,_that.ice_servers);case _:
   return null;
 
 }
@@ -496,12 +498,14 @@ return $default(_that.call_token,_that.channel_id,_that.expires_at,_that.ice_ser
 @JsonSerializable()
 
 class _SessionJoinData implements SessionJoinData {
-  const _SessionJoinData({this.call_token = '', this.channel_id = '', this.expires_at = '', final  List<SessionJoinIceServerModel>? ice_servers}): _ice_servers = ice_servers;
+  const _SessionJoinData({this.call_token = '', this.channel_id = '', this.expires_at = '', this.server_url = '', this.max_duration_seconds, final  List<SessionJoinIceServerModel>? ice_servers}): _ice_servers = ice_servers;
   factory _SessionJoinData.fromJson(Map<String, dynamic> json) => _$SessionJoinDataFromJson(json);
 
 @override@JsonKey() final  String call_token;
 @override@JsonKey() final  String channel_id;
 @override@JsonKey() final  String expires_at;
+@override@JsonKey() final  String server_url;
+@override final  int? max_duration_seconds;
  final  List<SessionJoinIceServerModel>? _ice_servers;
 @override List<SessionJoinIceServerModel>? get ice_servers {
   final value = _ice_servers;
@@ -525,16 +529,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SessionJoinData&&(identical(other.call_token, call_token) || other.call_token == call_token)&&(identical(other.channel_id, channel_id) || other.channel_id == channel_id)&&(identical(other.expires_at, expires_at) || other.expires_at == expires_at)&&const DeepCollectionEquality().equals(other._ice_servers, _ice_servers));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SessionJoinData&&(identical(other.call_token, call_token) || other.call_token == call_token)&&(identical(other.channel_id, channel_id) || other.channel_id == channel_id)&&(identical(other.expires_at, expires_at) || other.expires_at == expires_at)&&(identical(other.server_url, server_url) || other.server_url == server_url)&&(identical(other.max_duration_seconds, max_duration_seconds) || other.max_duration_seconds == max_duration_seconds)&&const DeepCollectionEquality().equals(other._ice_servers, _ice_servers));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,call_token,channel_id,expires_at,const DeepCollectionEquality().hash(_ice_servers));
+int get hashCode => Object.hash(runtimeType,call_token,channel_id,expires_at,server_url,max_duration_seconds,const DeepCollectionEquality().hash(_ice_servers));
 
 @override
 String toString() {
-  return 'SessionJoinData(call_token: $call_token, channel_id: $channel_id, expires_at: $expires_at, ice_servers: $ice_servers)';
+  return 'SessionJoinData(call_token: $call_token, channel_id: $channel_id, expires_at: $expires_at, server_url: $server_url, max_duration_seconds: $max_duration_seconds, ice_servers: $ice_servers)';
 }
 
 
@@ -545,7 +549,7 @@ abstract mixin class _$SessionJoinDataCopyWith<$Res> implements $SessionJoinData
   factory _$SessionJoinDataCopyWith(_SessionJoinData value, $Res Function(_SessionJoinData) _then) = __$SessionJoinDataCopyWithImpl;
 @override @useResult
 $Res call({
- String call_token, String channel_id, String expires_at, List<SessionJoinIceServerModel>? ice_servers
+ String call_token, String channel_id, String expires_at, String server_url, int? max_duration_seconds, List<SessionJoinIceServerModel>? ice_servers
 });
 
 
@@ -562,12 +566,14 @@ class __$SessionJoinDataCopyWithImpl<$Res>
 
 /// Create a copy of SessionJoinData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? call_token = null,Object? channel_id = null,Object? expires_at = null,Object? ice_servers = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? call_token = null,Object? channel_id = null,Object? expires_at = null,Object? server_url = null,Object? max_duration_seconds = freezed,Object? ice_servers = freezed,}) {
   return _then(_SessionJoinData(
 call_token: null == call_token ? _self.call_token : call_token // ignore: cast_nullable_to_non_nullable
 as String,channel_id: null == channel_id ? _self.channel_id : channel_id // ignore: cast_nullable_to_non_nullable
 as String,expires_at: null == expires_at ? _self.expires_at : expires_at // ignore: cast_nullable_to_non_nullable
-as String,ice_servers: freezed == ice_servers ? _self._ice_servers : ice_servers // ignore: cast_nullable_to_non_nullable
+as String,server_url: null == server_url ? _self.server_url : server_url // ignore: cast_nullable_to_non_nullable
+as String,max_duration_seconds: freezed == max_duration_seconds ? _self.max_duration_seconds : max_duration_seconds // ignore: cast_nullable_to_non_nullable
+as int?,ice_servers: freezed == ice_servers ? _self._ice_servers : ice_servers // ignore: cast_nullable_to_non_nullable
 as List<SessionJoinIceServerModel>?,
   ));
 }

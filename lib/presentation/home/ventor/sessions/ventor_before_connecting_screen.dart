@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
+import 'package:venting_mobile_app/config/mvp_features.dart';
 import 'package:venting_mobile_app/l10n/gen/app_localizations.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/profile/ventor_profile_theme.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/rewards/ventor_rewards_models.dart';
@@ -652,193 +653,106 @@ class _VentorBeforeConnectingScreenState
                       ],
                     ),
                     const SizedBox(height: 18),
-                    Text(
-                      l10n.ventor_sessions_voice_change_title,
-                      style: GoogleFonts.inter(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                    if (MvpFeatures.voiceChange) ...[
+                      Text(
+                        l10n.ventor_sessions_voice_change_title,
+                        style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.ventor_sessions_voice_change_subtitle,
-                      style: GoogleFonts.inter(
-                        color: VentorProfileTheme.muted,
-                        fontSize: 12,
-                        height: 1.35,
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.ventor_sessions_voice_change_subtitle,
+                        style: GoogleFonts.inter(
+                          color: VentorProfileTheme.muted,
+                          fontSize: 12,
+                          height: 1.35,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    _SectionCard(
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: SplashColors.purpleMid.withValues(
-                                alpha: 0.16,
+                      const SizedBox(height: 10),
+                      _SectionCard(
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: SplashColors.purpleMid.withValues(
+                                  alpha: 0.16,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(
-                              Icons.record_voice_over_rounded,
-                              color: SplashColors.purpleMid,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.ventor_sessions_voice_change_option,
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  l10n.ventor_sessions_voice_change_price(
-                                    _money(_voiceChangeFee),
-                                  ),
-                                  style: GoogleFonts.inter(
-                                    color: VentorProfileTheme.muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch.adaptive(
-                            value: _voiceChangeEnabled,
-                            activeThumbColor: Colors.white,
-                            activeTrackColor: SplashColors.purpleMid,
-                            onChanged: (value) =>
-                                setState(() => _voiceChangeEnabled = value),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Text(
-                      l10n.ventor_sessions_discount_title,
-                      style: GoogleFonts.inter(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.ventor_sessions_discount_subtitle,
-                      style: GoogleFonts.inter(
-                        color: VentorProfileTheme.muted,
-                        fontSize: 12,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _SectionCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            l10n.ventor_sessions_promo_code_label,
-                            style: GoogleFonts.inter(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _promoController,
-                                  textCapitalization:
-                                      TextCapitalization.characters,
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText:
-                                        l10n.ventor_sessions_promo_code_hint,
-                                    hintStyle: GoogleFonts.inter(
-                                      color: VentorProfileTheme.muted,
-                                      fontSize: 13,
-                                    ),
-                                    filled: true,
-                                    fillColor: Colors.white.withValues(
-                                      alpha: 0.06,
-                                    ),
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 12,
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.1,
-                                        ),
-                                      ),
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.1,
-                                        ),
-                                      ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(
-                                        color: SplashColors.purpleMid,
-                                      ),
-                                    ),
-                                  ),
-                                  onSubmitted: (_) => _applyPromoCode(l10n),
-                                ),
+                              child: const Icon(
+                                Icons.record_voice_over_rounded,
+                                color: SplashColors.purpleMid,
+                                size: 22,
                               ),
-                              const SizedBox(width: 8),
-                              SizedBox(
-                                height: 48,
-                                child: FilledButton(
-                                  onPressed: () => _applyPromoCode(l10n),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: SplashColors.purpleMid,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    l10n.ventor_sessions_promo_apply,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.ventor_sessions_voice_change_option,
                                     style: GoogleFonts.inter(
+                                      color: Colors.white,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 13,
                                     ),
                                   ),
-                                ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    l10n.ventor_sessions_voice_change_price(
+                                      _money(_voiceChangeFee),
+                                    ),
+                                    style: GoogleFonts.inter(
+                                      color: VentorProfileTheme.muted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          if (_ownedRewards.isNotEmpty) ...[
-                            const SizedBox(height: 16),
+                            ),
+                            Switch.adaptive(
+                              value: _voiceChangeEnabled,
+                              activeThumbColor: Colors.white,
+                              activeTrackColor: SplashColors.purpleMid,
+                              onChanged: (value) =>
+                                  setState(() => _voiceChangeEnabled = value),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+                    if (MvpFeatures.promoCodes || MvpFeatures.rewards) ...[
+                      Text(
+                        l10n.ventor_sessions_discount_title,
+                        style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.ventor_sessions_discount_subtitle,
+                        style: GoogleFonts.inter(
+                          color: VentorProfileTheme.muted,
+                          fontSize: 12,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _SectionCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                             Text(
-                              l10n.ventor_sessions_rewards_discount_label,
+                              l10n.ventor_sessions_promo_code_label,
                               style: GoogleFonts.inter(
                                 color: Colors.white,
                                 fontSize: 13,
@@ -846,95 +760,188 @@ class _VentorBeforeConnectingScreenState
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
+                            Row(
                               children: [
-                                for (final offer in _ownedRewards)
-                                  _RewardDiscountChip(
-                                    label: ventorRewardTitle(l10n, offer),
-                                    selected: _discount?.offerId == offer.id,
-                                    onTap: () => _selectReward(offer, l10n),
-                                  ),
-                              ],
-                            ),
-                          ],
-                          if (_discount != null) ...[
-                            const SizedBox(height: 14),
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: SplashColors.purpleMid.withValues(
-                                  alpha: 0.14,
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: SplashColors.purpleMid.withValues(
-                                    alpha: 0.35,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.local_offer_rounded,
-                                    color: SplashColors.purpleMid,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          _discount!.label,
-                                          style: GoogleFonts.inter(
-                                            color: Colors.white,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          l10n.ventor_sessions_discount_applied(
-                                            _money(_discountAmount),
-                                          ),
-                                          style: GoogleFonts.inter(
-                                            color: VentorProfileTheme.muted,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
+                                Expanded(
+                                  child: TextField(
+                                    controller: _promoController,
+                                    textCapitalization:
+                                        TextCapitalization.characters,
+                                    style: GoogleFonts.inter(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
                                     ),
-                                  ),
-                                  TextButton(
-                                    onPressed: _clearDiscount,
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: VentorProfileTheme.gold,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
+                                    decoration: InputDecoration(
+                                      hintText:
+                                          l10n.ventor_sessions_promo_code_hint,
+                                      hintStyle: GoogleFonts.inter(
+                                        color: VentorProfileTheme.muted,
+                                        fontSize: 13,
                                       ),
-                                      minimumSize: Size.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
+                                      filled: true,
+                                      fillColor: Colors.white.withValues(
+                                        alpha: 0.06,
+                                      ),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 12,
+                                          ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.1,
+                                          ),
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.1,
+                                          ),
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(
+                                          color: SplashColors.purpleMid,
+                                        ),
+                                      ),
+                                    ),
+                                    onSubmitted: (_) => _applyPromoCode(l10n),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  height: 48,
+                                  child: FilledButton(
+                                    onPressed: () => _applyPromoCode(l10n),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: SplashColors.purpleMid,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
                                     ),
                                     child: Text(
-                                      l10n.ventor_sessions_discount_remove,
+                                      l10n.ventor_sessions_promo_apply,
                                       style: GoogleFonts.inter(
-                                        fontSize: 12,
                                         fontWeight: FontWeight.w700,
+                                        fontSize: 13,
                                       ),
                                     ),
                                   ),
+                                ),
+                              ],
+                            ),
+                            if (_ownedRewards.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              Text(
+                                l10n.ventor_sessions_rewards_discount_label,
+                                style: GoogleFonts.inter(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final offer in _ownedRewards)
+                                    _RewardDiscountChip(
+                                      label: ventorRewardTitle(l10n, offer),
+                                      selected: _discount?.offerId == offer.id,
+                                      onTap: () => _selectReward(offer, l10n),
+                                    ),
                                 ],
                               ),
-                            ),
+                            ],
+                            if (_discount != null) ...[
+                              const SizedBox(height: 14),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: SplashColors.purpleMid.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: SplashColors.purpleMid.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.local_offer_rounded,
+                                      color: SplashColors.purpleMid,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _discount!.label,
+                                            style: GoogleFonts.inter(
+                                              color: Colors.white,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            l10n.ventor_sessions_discount_applied(
+                                              _money(_discountAmount),
+                                            ),
+                                            style: GoogleFonts.inter(
+                                              color: VentorProfileTheme.muted,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: _clearDiscount,
+                                      style: TextButton.styleFrom(
+                                        foregroundColor:
+                                            VentorProfileTheme.gold,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                        ),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      child: Text(
+                                        l10n.ventor_sessions_discount_remove,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 18),
+                      const SizedBox(height: 18),
+                    ],
                     Text(
                       l10n.ventor_sessions_confirm_tips_title,
                       style: GoogleFonts.inter(

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:venting_mobile_app/config/mvp_features.dart';
 import 'package:venting_mobile_app/di/di_container.dart';
 import 'package:venting_mobile_app/domain/data/app/ventor_home.dart';
 import 'package:venting_mobile_app/l10n/gen/app_localizations.dart';
@@ -357,10 +358,13 @@ class VentorDashboardTabState extends State<VentorDashboardTab> {
                       const SizedBox(height: 14),
 
                       // P6 — Points balance and purchase/redemption entry.
-                      VentorPointsHomeCard(
-                        isLoading: dashboardState.isPointsLoading,
-                      ),
-                      const SizedBox(height: 22),
+                      if (MvpFeatures.rewards) ...[
+                        VentorPointsHomeCard(
+                          isLoading: dashboardState.isPointsLoading,
+                        ),
+                        const SizedBox(height: 22),
+                      ] else
+                        const SizedBox(height: 8),
                       if (dashboardState.hasRecentSessions) ...[
                         Row(
                           children: [

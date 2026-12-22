@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:venting_mobile_app/config/mvp_features.dart';
 import 'package:venting_mobile_app/di/di_container.dart';
 import 'package:venting_mobile_app/l10n/gen/app_localizations.dart';
 import 'package:venting_mobile_app/presentation/home/listener/call/bloc/listener_call_end/listener_call_end_bloc.dart';
@@ -12,6 +13,8 @@ import 'package:venting_mobile_app/presentation/home/listener/call/listener_call
 import 'package:venting_mobile_app/presentation/home/listener/call/listener_call_report_bottom_sheet.dart';
 import 'package:venting_mobile_app/presentation/home/listener/profile/listener_profile_theme.dart';
 import 'package:venting_mobile_app/presentation/splash/widgets/splash_colors.dart';
+import 'package:venting_mobile_app/utils/call/livekit_call_transport.dart';
+import 'package:venting_mobile_app/utils/call/venting_call_controller.dart';
 
 class ListenerCallScreen extends StatefulWidget {
   const ListenerCallScreen({super.key, required this.args});
@@ -33,9 +36,7 @@ class _ListenerCallScreenState extends State<ListenerCallScreen>
   late final AnimationController _pulseController;
   late final ListenerCallEndBloc _endBloc;
   late final DateTime _startedAt;
-  Timer? _timer;
-  late Duration _remaining;
-  bool _muted = false;
+  late final VentingCallController _call;
   bool _speakerOn = true;
   bool _frontCamera = true;
 
@@ -44,24 +45,68 @@ class _ListenerCallScreenState extends State<ListenerCallScreen>
     super.initState();
     _startedAt = DateTime.now();
     _endBloc = diContainer<ListenerCallEndBloc>();
-    _remaining = Duration(minutes: widget.args.durationMinutes);
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     )..repeat();
-    _startTimer();
+    final credentials = widget.args.callCredentials;
+    _call = VentingCallController(
+      transport: LiveKitCallTransport(),
+      maxDuration: Duration(
+        seconds:
+            credentials?.maxDurationSeconds ?? widget.args.durationMinutes * 60,
+      ),
+    )..addListener(_onCallChanged);
+    unawaited(_startCall());
   }
 
-  void _startTimer() {
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _endBloc.state.isEnding) return;
-      if (_remaining.inSeconds <= 0) {
-        _timer?.cancel();
+  Future<void> _startCall() async {
+    final credentials = widget.args.callCredentials;
+    await _call.start(
+      serverUrl: credentials?.serverUrl ?? '',
+      token: credentials?.callToken ?? '',
+    );
+    if (!_call.isEnded) await _call.setSpeakerOn(_speakerOn);
+  }
+
+  void _onCallChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (!_call.isEnded) return;
+    final l10n = VentingMobLocalizations.of(context);
+    switch (_call.endReason) {
+      case CallEndReason.failedToConnect:
+        // The session stays open so the user can try joining again.
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.call_ended_failed)));
+        Navigator.of(context).maybePop(false);
+      case CallEndReason.timeUp:
+      case CallEndReason.otherLeft:
+      case CallEndReason.connectionLost:
+        final message = switch (_call.endReason) {
+          CallEndReason.timeUp => l10n.call_ended_time_up,
+          CallEndReason.otherLeft => l10n.call_ended_other_left,
+          _ => l10n.call_ended_connection_lost,
+        };
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
         _requestEndCall();
-        return;
-      }
-      setState(() => _remaining -= const Duration(seconds: 1));
-    });
+      case CallEndReason.hungUp:
+      case null:
+        break;
+    }
+  }
+
+  String? _statusLabel(VentingMobLocalizations l10n) {
+    return switch (_call.phase) {
+      CallPhase.connecting => l10n.call_status_connecting,
+      CallPhase.waitingForOther => l10n.call_status_waiting,
+      CallPhase.otherReconnecting => l10n.call_status_other_reconnecting,
+      CallPhase.reconnecting => l10n.call_status_reconnecting,
+      CallPhase.inCall || CallPhase.ended => null,
+    };
   }
 
   String _formatDuration(Duration d) {
@@ -77,7 +122,7 @@ class _ListenerCallScreenState extends State<ListenerCallScreen>
 
   void _requestEndCall() {
     if (_endBloc.state.isEnding || _endBloc.state.endSucceeded) return;
-    _timer?.cancel();
+    unawaited(_call.hangUp());
     _endBloc.add(
       ListenerCallEndEvent.endRequested(
         sessionId: widget.args.sessionId,
@@ -113,7 +158,9 @@ class _ListenerCallScreenState extends State<ListenerCallScreen>
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _call
+      ..removeListener(_onCallChanged)
+      ..dispose();
     _pulseController.dispose();
     _endBloc.close();
     super.dispose();
@@ -150,13 +197,13 @@ class _ListenerCallScreenState extends State<ListenerCallScreen>
                       name: args.ventorName,
                       avatarUrl: args.ventorAvatarUrl,
                       rating: args.ventorRating,
-                      timerText: _formatDuration(_remaining),
+                      timerText: _formatDuration(_call.remaining),
                       endLabel: l10n.listener_call_end,
                       isEnding: endState.isEnding,
                       onEnd: endState.isEnding ? null : _requestEndCall,
                     ),
                     Expanded(
-                      child: args.isVideoCall
+                      child: args.isVideoCall && MvpFeatures.video
                           ? _VideoCallBody(
                               remoteAvatarUrl: args.ventorAvatarUrl,
                               remoteName: args.ventorName,
@@ -166,21 +213,23 @@ class _ListenerCallScreenState extends State<ListenerCallScreen>
                               avatarUrl: args.ventorAvatarUrl,
                               name: args.ventorName,
                               pulseController: _pulseController,
+                              statusLabel: _statusLabel(l10n),
                             ),
                     ),
                     _CallControls(
-                      isVideoCall: args.isVideoCall,
-                      muted: _muted,
+                      isVideoCall: args.isVideoCall && MvpFeatures.video,
+                      muted: _call.muted,
                       speakerOn: _speakerOn,
                       muteLabel: l10n.listener_call_mute,
                       speakerLabel: l10n.listener_call_speaker,
                       flipLabel: l10n.listener_call_flip,
-                      onToggleMute: endState.isEnding
-                          ? null
-                          : () => setState(() => _muted = !_muted),
+                      onToggleMute: endState.isEnding ? null : _call.toggleMute,
                       onToggleSpeaker: endState.isEnding
                           ? null
-                          : () => setState(() => _speakerOn = !_speakerOn),
+                          : () {
+                              setState(() => _speakerOn = !_speakerOn);
+                              unawaited(_call.setSpeakerOn(_speakerOn));
+                            },
                       onFlipCamera: endState.isEnding
                           ? null
                           : () => setState(() => _frontCamera = !_frontCamera),
@@ -351,14 +400,38 @@ class _AudioCallBody extends StatelessWidget {
     required this.avatarUrl,
     required this.name,
     required this.pulseController,
+    this.statusLabel,
   });
 
   final String? avatarUrl;
   final String name;
   final AnimationController pulseController;
+  final String? statusLabel;
 
   @override
   Widget build(BuildContext context) {
+    final label = statusLabel;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _pulsingAvatar(),
+        if (label != null) ...[
+          const SizedBox(height: 16),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              color: ListenerProfileTheme.muted,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _pulsingAvatar() {
     return Center(
       child: SizedBox(
         width: 260,

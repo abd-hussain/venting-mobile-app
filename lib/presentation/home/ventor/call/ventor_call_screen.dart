@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:venting_mobile_app/config/mvp_features.dart';
 import 'package:venting_mobile_app/di/di_container.dart';
 import 'package:venting_mobile_app/l10n/gen/app_localizations.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/call/bloc/ventor_call_end/ventor_call_end_bloc.dart';
@@ -11,6 +12,8 @@ import 'package:venting_mobile_app/presentation/home/ventor/call/ventor_call_arg
 import 'package:venting_mobile_app/presentation/home/ventor/call/ventor_call_rating_screen.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/profile/ventor_profile_theme.dart';
 import 'package:venting_mobile_app/presentation/splash/widgets/splash_colors.dart';
+import 'package:venting_mobile_app/utils/call/livekit_call_transport.dart';
+import 'package:venting_mobile_app/utils/call/venting_call_controller.dart';
 
 class VentorCallScreen extends StatefulWidget {
   const VentorCallScreen({super.key, required this.args});
@@ -32,9 +35,7 @@ class _VentorCallScreenState extends State<VentorCallScreen>
   late final AnimationController _pulseController;
   late final VentorCallEndBloc _endBloc;
   late final DateTime _startedAt;
-  Timer? _timer;
-  late Duration _remaining;
-  var _muted = false;
+  late final VentingCallController _call;
   var _speakerOn = true;
   var _frontCamera = true;
 
@@ -43,26 +44,68 @@ class _VentorCallScreenState extends State<VentorCallScreen>
     super.initState();
     _startedAt = DateTime.now();
     _endBloc = diContainer<VentorCallEndBloc>();
-    // Demo-friendly countdown while keeping session length visible in tips.
-    final minutes = widget.args.durationMinutes;
-    _remaining = Duration(seconds: minutes <= 1 ? 60 : 45);
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     )..repeat();
-    _startTimer();
+    final credentials = widget.args.callCredentials;
+    _call = VentingCallController(
+      transport: LiveKitCallTransport(),
+      maxDuration: Duration(
+        seconds:
+            credentials?.maxDurationSeconds ?? widget.args.durationMinutes * 60,
+      ),
+    )..addListener(_onCallChanged);
+    unawaited(_startCall());
   }
 
-  void _startTimer() {
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _endBloc.state.isEnding) return;
-      if (_remaining.inSeconds <= 0) {
-        _timer?.cancel();
+  Future<void> _startCall() async {
+    final credentials = widget.args.callCredentials;
+    await _call.start(
+      serverUrl: credentials?.serverUrl ?? '',
+      token: credentials?.callToken ?? '',
+    );
+    if (!_call.isEnded) await _call.setSpeakerOn(_speakerOn);
+  }
+
+  void _onCallChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (!_call.isEnded) return;
+    final l10n = VentingMobLocalizations.of(context);
+    switch (_call.endReason) {
+      case CallEndReason.failedToConnect:
+        // The session stays open so the user can try joining again.
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.call_ended_failed)));
+        Navigator.of(context).maybePop(false);
+      case CallEndReason.timeUp:
+      case CallEndReason.otherLeft:
+      case CallEndReason.connectionLost:
+        final message = switch (_call.endReason) {
+          CallEndReason.timeUp => l10n.call_ended_time_up,
+          CallEndReason.otherLeft => l10n.call_ended_other_left,
+          _ => l10n.call_ended_connection_lost,
+        };
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
         _requestEndCall();
-        return;
-      }
-      setState(() => _remaining -= const Duration(seconds: 1));
-    });
+      case CallEndReason.hungUp:
+      case null:
+        break;
+    }
+  }
+
+  String? _statusLabel(VentingMobLocalizations l10n) {
+    return switch (_call.phase) {
+      CallPhase.connecting => l10n.call_status_connecting,
+      CallPhase.waitingForOther => l10n.call_status_waiting,
+      CallPhase.otherReconnecting => l10n.call_status_other_reconnecting,
+      CallPhase.reconnecting => l10n.call_status_reconnecting,
+      CallPhase.inCall || CallPhase.ended => null,
+    };
   }
 
   String _formatDuration(Duration d) {
@@ -78,7 +121,7 @@ class _VentorCallScreenState extends State<VentorCallScreen>
 
   void _requestEndCall() {
     if (_endBloc.state.isEnding || _endBloc.state.endSucceeded) return;
-    _timer?.cancel();
+    unawaited(_call.hangUp());
     _endBloc.add(
       VentorCallEndEvent.endRequested(
         sessionId: widget.args.sessionId,
@@ -98,7 +141,9 @@ class _VentorCallScreenState extends State<VentorCallScreen>
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _call
+      ..removeListener(_onCallChanged)
+      ..dispose();
     _pulseController.dispose();
     _endBloc.close();
     super.dispose();
@@ -135,14 +180,14 @@ class _VentorCallScreenState extends State<VentorCallScreen>
                       name: args.listenerName,
                       avatarUrl: args.listenerAvatarUrl,
                       rating: args.listenerRating,
-                      timerText: _formatDuration(_remaining),
+                      timerText: _formatDuration(_call.remaining),
                       languageLabel: args.speechLanguage,
                       endLabel: l10n.ventor_call_end,
                       isEnding: endState.isEnding,
                       onEnd: endState.isEnding ? null : _requestEndCall,
                     ),
                     Expanded(
-                      child: args.isVideoCall
+                      child: args.isVideoCall && MvpFeatures.video
                           ? _VideoCallBody(
                               remoteAvatarUrl: args.listenerAvatarUrl,
                               remoteName: args.listenerName,
@@ -152,22 +197,25 @@ class _VentorCallScreenState extends State<VentorCallScreen>
                               avatarUrl: args.listenerAvatarUrl,
                               name: args.listenerName,
                               pulseController: _pulseController,
-                              speakingLabel: l10n.ventor_call_speaking,
+                              speakingLabel:
+                                  _statusLabel(l10n) ??
+                                  l10n.ventor_call_speaking,
                             ),
                     ),
                     _CallControls(
-                      isVideoCall: args.isVideoCall,
-                      muted: _muted,
+                      isVideoCall: args.isVideoCall && MvpFeatures.video,
+                      muted: _call.muted,
                       speakerOn: _speakerOn,
                       muteLabel: l10n.ventor_call_mute,
                       speakerLabel: l10n.ventor_call_speaker,
                       flipLabel: l10n.ventor_call_flip,
-                      onToggleMute: endState.isEnding
-                          ? null
-                          : () => setState(() => _muted = !_muted),
+                      onToggleMute: endState.isEnding ? null : _call.toggleMute,
                       onToggleSpeaker: endState.isEnding
                           ? null
-                          : () => setState(() => _speakerOn = !_speakerOn),
+                          : () {
+                              setState(() => _speakerOn = !_speakerOn);
+                              unawaited(_call.setSpeakerOn(_speakerOn));
+                            },
                       onFlipCamera: endState.isEnding
                           ? null
                           : () => setState(() => _frontCamera = !_frontCamera),

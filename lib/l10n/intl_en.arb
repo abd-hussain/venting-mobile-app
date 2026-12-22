@@ -2811,5 +2811,21 @@
   "ventor_home_motivation": "Small steps every day lead to big changes.",
   "@ventor_home_motivation": {},
   "ventor_home_notifications_soon": "Notifications coming soon.",
-  "@ventor_home_notifications_soon": {}
+  "@ventor_home_notifications_soon": {},
+  "call_status_connecting": "Connecting…",
+  "@call_status_connecting": {},
+  "call_status_waiting": "Waiting for the other person to join…",
+  "@call_status_waiting": {},
+  "call_status_reconnecting": "Connection lost — reconnecting…",
+  "@call_status_reconnecting": {},
+  "call_status_other_reconnecting": "The other person lost connection. Waiting for them to come back…",
+  "@call_status_other_reconnecting": {},
+  "call_ended_other_left": "The other person left the call.",
+  "@call_ended_other_left": {},
+  "call_ended_connection_lost": "The call was disconnected.",
+  "@call_ended_connection_lost": {},
+  "call_ended_failed": "Couldn't connect the call. Please try again.",
+  "@call_ended_failed": {},
+  "call_ended_time_up": "Your session time is up.",
+  "@call_ended_time_up": {}
 }
