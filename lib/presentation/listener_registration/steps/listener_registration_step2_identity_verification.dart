@@ -291,6 +291,24 @@ class _VerificationCaptureCard extends StatelessWidget {
                               fit: BoxFit.cover,
                               width: 48,
                               height: 48,
+                              frameBuilder: (_, child, frame, wasSync) =>
+                                  wasSync || frame != null
+                                  ? child
+                                  : const Center(
+                                      child: SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: _accent,
+                                        ),
+                                      ),
+                                    ),
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.broken_image_outlined,
+                                color: _accent,
+                                size: 24,
+                              ),
                             )
                           : Icon(icon, color: _accent, size: 24),
                     ),
