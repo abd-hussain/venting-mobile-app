@@ -474,6 +474,7 @@ jobs:
         if: failure() && steps.build-ios.outcome == 'failure'
         run: |
           WHY="$(sed -E $'s/\x1b\\[[0-9;]*m//g; s#//[^/@ ]*@#//***@#g' "$RUNNER_TEMP/ios.log" \
+            | grep -avE '::warning|^\* \[' \
             | grep -aiE 'error:|\[!\]|❌|errors? occurred|agreement|expired|invalid|not (found|valid|allowed)|no profiles|must be|failed' \
             | awk '!seen[$0]++' | tail -n 15 | cut -c1-400)"
           WHY="${WHY:-$(tail -n 15 "$RUNNER_TEMP/ios.log" | cut -c1-400)}"
