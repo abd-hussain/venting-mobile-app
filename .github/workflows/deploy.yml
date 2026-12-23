@@ -462,11 +462,23 @@ jobs:
             echo "❌ Missing secret IOS_MATCH_PASSWORD (Match encryption passphrase)."
             exit 1
           fi
-          make deploy-ios
+          set -o pipefail
+          make deploy-ios 2>&1 | tee "$RUNNER_TEMP/ios.log"
           BUILD_NUMBER=$(grep "^version:" pubspec.yaml | sed 's/version: .*+//')
           echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
           echo "flavor=$FLAVOR" >> "$GITHUB_OUTPUT"
           echo "iOS build completed with flavor=$FLAVOR build number=$BUILD_NUMBER"
+
+      # Puts the reason on the build page, so it can be read without opening the full log.
+      - name: 🔎 Show why the iPhone build failed
+        if: failure() && steps.build-ios.outcome == 'failure'
+        run: |
+          WHY="$(sed -E $'s/\x1b\\[[0-9;]*m//g; s#//[^/@ ]*@#//***@#g' "$RUNNER_TEMP/ios.log" \
+            | grep -aiE 'error:|\[!\]|❌|errors? occurred|agreement|expired|invalid|not (found|valid|allowed)|no profiles|must be|failed' \
+            | awk '!seen[$0]++' | tail -n 15 | cut -c1-400)"
+          WHY="${WHY:-$(tail -n 15 "$RUNNER_TEMP/ios.log" | cut -c1-400)}"
+          WHY="${WHY//'%'/%25}"; WHY="${WHY//$'\n'/%0A}"; WHY="${WHY//$'\r'/}"
+          echo "::error title=iPhone build failed::$WHY"
 
       - name: 📝 Capture iOS build number
         if: success()

@@ -1,0 +1,47 @@
+name: Retry when GitHub has no Mac
+
+# GitHub sometimes has no free Mac and cancels the iPhone job after 15 minutes, before any step has run.
+# This starts only the missing job again, in the same run. A build with a real error is never repeated.
+on:
+  push:
+    branches:
+      - main
+      - dev
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - name: Wait for the build, and start it again if it never got a machine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          MAX_RETRIES: "6"
+          POLL: "60"
+        run: |
+          set -uo pipefail
+          tries=0
+          while true; do
+            sleep "$POLL"
+            run="$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?head_sha=$SHA" --jq '.workflow_runs[0] | "\(.id) \(.status) \(.conclusion)"')" || continue
+            read -r id status conclusion <<< "$run"
+            [ "$status" = "completed" ] || continue
+            if [ "$conclusion" = "success" ]; then echo "The build passed."; exit 0; fi
+
+            # Every job that didn't pass must have stopped before its first step.
+            real="$(gh api "repos/$REPO/actions/runs/$id/jobs" --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | select((.steps | length) > 0)] | length')" || continue
+            if [ "$real" != "0" ]; then echo "The build has a real error, so it is not repeated."; exit 0; fi
+            if [ "$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha)" != "$SHA" ]; then echo "There is a newer build."; exit 0; fi
+            if [ "$tries" -ge "$MAX_RETRIES" ]; then echo "::warning::GitHub had no free Mac $((tries + 1)) times."; exit 0; fi
+
+            tries=$((tries + 1))
+            echo "No machine was free. Try $tries of $MAX_RETRIES."
+            gh api -X POST "repos/$REPO/actions/runs/$id/rerun-failed-jobs" || echo "GitHub refused; trying again soon."
+          done
