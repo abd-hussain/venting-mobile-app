@@ -13,6 +13,7 @@ import 'package:venting_mobile_app/domain/usecase/auth_logout_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/auth_me_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/auth_register_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/auth_social_usecase.dart';
+import 'package:venting_mobile_app/domain/usecase/book_session_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/cancel_ventor_session_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/clear_auth_session_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/complete_listener_training_module_usecase.dart';
@@ -34,6 +35,7 @@ import 'package:venting_mobile_app/domain/usecase/get_listener_profile_usecase.d
 import 'package:venting_mobile_app/domain/usecase/get_listener_reviews_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/get_listener_sessions_overview_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/get_listener_setup_progress_usecase.dart';
+import 'package:venting_mobile_app/domain/usecase/get_listener_slots_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/get_listener_training_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/get_ventor_booked_session_detail_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/get_ventor_booked_sessions_usecase.dart';
@@ -111,8 +113,10 @@ import 'package:venting_mobile_app/presentation/home/ventor/rewards/bloc/ventor_
 import 'package:venting_mobile_app/presentation/home/ventor/rewards/bloc/ventor_rewards/ventor_rewards_bloc.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/sessions/bloc/ventor_booked_session_detail/ventor_booked_session_detail_bloc.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/sessions/bloc/ventor_booked_sessions/ventor_booked_sessions_bloc.dart';
+import 'package:venting_mobile_app/presentation/home/ventor/sessions/bloc/ventor_booking/ventor_booking_bloc.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/sessions/bloc/ventor_find_listeners/ventor_find_listeners_bloc.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/sessions/bloc/ventor_listener_profile/ventor_listener_profile_bloc.dart';
+import 'package:venting_mobile_app/presentation/home/ventor/sessions/bloc/ventor_slots/ventor_slots_bloc.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/sessions/ventor_sessions_models.dart';
 import 'package:venting_mobile_app/presentation/splash/bloc/splash_bloc.dart';
 import 'package:venting_mobile_app/shared_widgets/bottom_sheets/logout_delete_account_confirm/bloc/logout_delete_account_confirm_bloc.dart';
@@ -305,6 +309,25 @@ mixin VentingModuleBlocs on VentingModule {
         getIt<AddVentorFavoriteListenerUsecase>(),
         getIt<RemoveVentorFavoriteListenerUsecase>(),
         initialListener: listener,
+      ),
+    );
+    getIt.registerFactoryParam<VentorSlotsBloc, String, int>(
+      (listenerId, durationMinutes) => VentorSlotsBloc(
+        getIt<GetListenerSlotsUsecase>(),
+        listenerId: listenerId,
+        durationMinutes: durationMinutes,
+      ),
+    );
+    getIt.registerFactoryParam<
+      VentorBookingBloc,
+      ({String listenerId, int durationMinutes, DateTime scheduledAt}),
+      void
+    >(
+      (args, _) => VentorBookingBloc(
+        getIt<BookSessionUsecase>(),
+        listenerId: args.listenerId,
+        durationMinutes: args.durationMinutes,
+        scheduledAt: args.scheduledAt,
       ),
     );
     getIt.registerFactory<VentorProfileBloc>(

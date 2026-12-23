@@ -52,6 +52,7 @@ import 'package:venting_mobile_app/domain/usecase/auth_me_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/auth_refresh_token_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/auth_register_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/auth_social_usecase.dart';
+import 'package:venting_mobile_app/domain/usecase/book_session_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/cancel_ventor_session_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/clear_auth_session_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/complete_listener_registration_usecase.dart';
@@ -80,6 +81,7 @@ import 'package:venting_mobile_app/domain/usecase/get_listener_registration_prog
 import 'package:venting_mobile_app/domain/usecase/get_listener_reviews_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/get_listener_sessions_overview_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/get_listener_setup_progress_usecase.dart';
+import 'package:venting_mobile_app/domain/usecase/get_listener_slots_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/get_listener_training_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/get_ventor_booked_session_detail_usecase.dart';
 import 'package:venting_mobile_app/domain/usecase/get_ventor_booked_sessions_usecase.dart';
@@ -314,6 +316,14 @@ mixin VentingModuleUsecases on VentingModule {
     ventingPreferences,
     appConfig,
   );
+
+  GetListenerSlotsUsecase getListenerSlotsUsecase(
+    VentorSessionsRepository ventorSessionsRepository,
+  ) => GetListenerSlotsUsecase(ventorSessionsRepository);
+
+  BookSessionUsecase bookSessionUsecase(
+    VentorSessionsRepository ventorSessionsRepository,
+  ) => BookSessionUsecase(ventorSessionsRepository);
 
   GetVentorBookedSessionDetailUsecase getVentorBookedSessionDetailUsecase(
     VentorSessionsRepository ventorSessionsRepository,
@@ -851,6 +861,12 @@ mixin VentingModuleUsecases on VentingModule {
         getIt<VentingPreferences>(),
         getIt<AppConfig>(),
       ),
+    );
+    getIt.registerFactory<GetListenerSlotsUsecase>(
+      () => getListenerSlotsUsecase(getIt<VentorSessionsRepository>()),
+    );
+    getIt.registerFactory<BookSessionUsecase>(
+      () => bookSessionUsecase(getIt<VentorSessionsRepository>()),
     );
     getIt.registerFactory<GetVentorBookedSessionsUsecase>(
       () => getVentorBookedSessionsUsecase(

@@ -208,17 +208,17 @@ class _VentorListenerProfileScreenState
       listener: listener,
     );
     if (!mounted || minutes == null) return;
-    final timeChoice = await showVentorSessionTimeSheet(
+    final scheduledAt = await showVentorSessionTimeSheet(
       context: context,
-      listener: listener,
+      listenerId: listener.id,
       durationMinutes: minutes,
     );
-    if (!mounted || timeChoice == null) return;
+    if (!mounted || scheduledAt == null) return;
     await openVentorBeforeConnectingScreen(
       context: context,
       listener: listener,
       durationMinutes: minutes,
-      timeChoice: timeChoice,
+      scheduledAt: scheduledAt,
     );
   }
 
