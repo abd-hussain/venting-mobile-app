@@ -10,6 +10,7 @@ import 'package:venting_mobile_app/domain/data/app/listener_registration_draft.d
 import 'package:venting_mobile_app/domain/data/app/listener_registration_step_slug.dart';
 import 'package:venting_mobile_app/domain/data/exceptions/main_api_exception.dart';
 import 'package:venting_mobile_app/domain/repository/api/base_repository.dart';
+import 'package:venting_mobile_app/utils/registration_image.dart';
 import 'package:venting_mobile_app/utils/registration_media_storage.dart';
 
 /// Step-based listener registration (`#22a`–`#22j`).
@@ -53,6 +54,11 @@ class ListenerRegisterRepository extends BaseRepository {
   TaskEither<Exception, ListenerRegistrationProgressModel> saveIdentityStep({
     required ListenerRegistrationStep2Data data,
   }) {
+    // Both photos are already on the server: nothing to upload.
+    if (registrationPathIsRemote(data.idImagePath) &&
+        registrationPathIsRemote(data.selfieImagePath)) {
+      return getProgress();
+    }
     return _saveMultipartStep(
       slug: ListenerRegistrationStepSlug.identity,
       buildFormData: (formData) async {
@@ -245,7 +251,7 @@ class ListenerRegisterRepository extends BaseRepository {
     String field,
     String path,
   ) async {
-    if (_isRemoteUrl(path)) return;
+    if (registrationPathIsRemote(path)) return;
 
     final normalized = RegistrationMediaStorage.normalizePath(path);
     final file = File(normalized);
@@ -276,11 +282,6 @@ class ListenerRegisterRepository extends BaseRepository {
         ),
       ),
     );
-  }
-
-  static bool _isRemoteUrl(String path) {
-    final trimmed = path.trim().toLowerCase();
-    return trimmed.startsWith('http://') || trimmed.startsWith('https://');
   }
 
   static String _basename(String path) {
