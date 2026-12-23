@@ -3073,7 +3073,7 @@ class VentingMobLocalizationsEn extends VentingMobLocalizations {
 
   @override
   String get ventor_sessions_confirm_subtitle =>
-      'Check the details, choose voice or video, then continue to payment.';
+      'Check the details, then send your request.';
 
   @override
   String get ventor_sessions_confirm_summary_title => 'Your selections';
@@ -3165,7 +3165,7 @@ class VentingMobLocalizationsEn extends VentingMobLocalizations {
 
   @override
   String get ventor_sessions_permission_required_hint =>
-      'Allow the required permissions to continue to payment.';
+      'Allow the microphone to send your request.';
 
   @override
   String get ventor_sessions_speech_language_title => 'Speech language';
@@ -3699,4 +3699,61 @@ class VentingMobLocalizationsEn extends VentingMobLocalizations {
 
   @override
   String get call_ended_time_up => 'Your session time is up.';
+
+  @override
+  String get ventor_booking_choose_time => 'Choose a time';
+
+  @override
+  String ventor_booking_time_zone_note(String zone) {
+    return 'Times are in your phone’s time zone ($zone).';
+  }
+
+  @override
+  String get ventor_booking_slots_error => 'We couldn’t load the times.';
+
+  @override
+  String get ventor_booking_no_times =>
+      'No free times on this day. Try another day.';
+
+  @override
+  String get ventor_booking_send_request => 'Send booking request';
+
+  @override
+  String get ventor_booking_not_charged_note =>
+      'Nothing is charged now. The listener needs to accept your request first.';
+
+  @override
+  String get ventor_booking_slot_taken =>
+      'This time is no longer available. Please choose another one.';
+
+  @override
+  String get ventor_booking_choose_another => 'Choose another time';
+
+  @override
+  String get ventor_booking_unconfirmed =>
+      'We couldn’t confirm your request. Check your connection and your booked sessions before trying again.';
+
+  @override
+  String get ventor_booking_failed =>
+      'We couldn’t send your request. Please try again.';
+
+  @override
+  String get ventor_booking_sent_title => 'Request sent';
+
+  @override
+  String ventor_booking_sent_message(String name) {
+    return '$name needs to accept it. You can find it in your booked sessions.';
+  }
+
+  @override
+  String get ventor_booking_sent_done => 'Done';
+
+  @override
+  String get ventor_booking_language_en => 'English';
+
+  @override
+  String get ventor_booking_language_ar => 'Arabic';
+
+  @override
+  String get ventor_booking_language_fr => 'French';
 }

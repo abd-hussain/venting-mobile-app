@@ -165,14 +165,20 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
     _findBloc.add(VentorFindListenersEvent.filtersChanged(next));
   }
 
-  void _onSurpriseMe(List<VentorFindListener> listeners) {
-    if (listeners.isEmpty) return;
-    final pick = listeners[_rng.nextInt(listeners.length)];
-    openVentorListenerProfileScreen(
+  Future<void> _openListenerProfile(VentorFindListener listener) async {
+    await openVentorListenerProfileScreen(
       context: context,
-      listener: pick,
+      listener: listener,
       onFavoriteChanged: _onFavoriteChangedFromProfile,
     );
+    if (!mounted) return;
+    // A session may have been booked while the profile was open.
+    _bookedBloc.add(const VentorBookedSessionsEvent.refreshRequested());
+  }
+
+  void _onSurpriseMe(List<VentorFindListener> listeners) {
+    if (listeners.isEmpty) return;
+    _openListenerProfile(listeners[_rng.nextInt(listeners.length)]);
   }
 
   String _bookedStatusLabel(
@@ -402,11 +408,7 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
             isVerified: listener.isVerified,
             isFavorite: listener.isFavorite,
             onTap: () {
-              openVentorListenerProfileScreen(
-                context: context,
-                listener: listener,
-                onFavoriteChanged: _onFavoriteChangedFromProfile,
-              );
+              _openListenerProfile(listener);
             },
             onFavorite: () {
               _findBloc.add(

@@ -5561,7 +5561,7 @@ abstract class VentingMobLocalizations {
   /// No description provided for @ventor_sessions_confirm_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Check the details, choose voice or video, then continue to payment.'**
+  /// **'Check the details, then send your request.'**
   String get ventor_sessions_confirm_subtitle;
 
   /// No description provided for @ventor_sessions_confirm_summary_title.
@@ -5716,7 +5716,7 @@ abstract class VentingMobLocalizations {
   /// No description provided for @ventor_sessions_permission_required_hint.
   ///
   /// In en, this message translates to:
-  /// **'Allow the required permissions to continue to payment.'**
+  /// **'Allow the microphone to send your request.'**
   String get ventor_sessions_permission_required_hint;
 
   /// No description provided for @ventor_sessions_speech_language_title.
@@ -6624,6 +6624,102 @@ abstract class VentingMobLocalizations {
   /// In en, this message translates to:
   /// **'Your session time is up.'**
   String get call_ended_time_up;
+
+  /// No description provided for @ventor_booking_choose_time.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time'**
+  String get ventor_booking_choose_time;
+
+  /// No description provided for @ventor_booking_time_zone_note.
+  ///
+  /// In en, this message translates to:
+  /// **'Times are in your phone’s time zone ({zone}).'**
+  String ventor_booking_time_zone_note(String zone);
+
+  /// No description provided for @ventor_booking_slots_error.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load the times.'**
+  String get ventor_booking_slots_error;
+
+  /// No description provided for @ventor_booking_no_times.
+  ///
+  /// In en, this message translates to:
+  /// **'No free times on this day. Try another day.'**
+  String get ventor_booking_no_times;
+
+  /// No description provided for @ventor_booking_send_request.
+  ///
+  /// In en, this message translates to:
+  /// **'Send booking request'**
+  String get ventor_booking_send_request;
+
+  /// No description provided for @ventor_booking_not_charged_note.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is charged now. The listener needs to accept your request first.'**
+  String get ventor_booking_not_charged_note;
+
+  /// No description provided for @ventor_booking_slot_taken.
+  ///
+  /// In en, this message translates to:
+  /// **'This time is no longer available. Please choose another one.'**
+  String get ventor_booking_slot_taken;
+
+  /// No description provided for @ventor_booking_choose_another.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another time'**
+  String get ventor_booking_choose_another;
+
+  /// No description provided for @ventor_booking_unconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t confirm your request. Check your connection and your booked sessions before trying again.'**
+  String get ventor_booking_unconfirmed;
+
+  /// No description provided for @ventor_booking_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t send your request. Please try again.'**
+  String get ventor_booking_failed;
+
+  /// No description provided for @ventor_booking_sent_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get ventor_booking_sent_title;
+
+  /// No description provided for @ventor_booking_sent_message.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs to accept it. You can find it in your booked sessions.'**
+  String ventor_booking_sent_message(String name);
+
+  /// No description provided for @ventor_booking_sent_done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get ventor_booking_sent_done;
+
+  /// No description provided for @ventor_booking_language_en.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get ventor_booking_language_en;
+
+  /// No description provided for @ventor_booking_language_ar.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get ventor_booking_language_ar;
+
+  /// No description provided for @ventor_booking_language_fr.
+  ///
+  /// In en, this message translates to:
+  /// **'French'**
+  String get ventor_booking_language_fr;
 }
 
 class _VentingMobLocalizationsDelegate

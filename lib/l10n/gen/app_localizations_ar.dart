@@ -3048,7 +3048,7 @@ class VentingMobLocalizationsAr extends VentingMobLocalizations {
 
   @override
   String get ventor_sessions_confirm_subtitle =>
-      'تحقق من التفاصيل، اختر صوت أو فيديو، ثم تابع إلى الدفع.';
+      'تحقق من التفاصيل ثم أرسل طلبك.';
 
   @override
   String get ventor_sessions_confirm_summary_title => 'اختياراتك';
@@ -3140,7 +3140,7 @@ class VentingMobLocalizationsAr extends VentingMobLocalizations {
 
   @override
   String get ventor_sessions_permission_required_hint =>
-      'اسمح بالأذونات المطلوبة للمتابعة إلى الدفع.';
+      'اسمح باستخدام الميكروفون لإرسال طلبك.';
 
   @override
   String get ventor_sessions_speech_language_title => 'لغة الحديث';
@@ -3666,4 +3666,61 @@ class VentingMobLocalizationsAr extends VentingMobLocalizations {
 
   @override
   String get call_ended_time_up => 'انتهى وقت جلستك.';
+
+  @override
+  String get ventor_booking_choose_time => 'اختر موعدًا';
+
+  @override
+  String ventor_booking_time_zone_note(String zone) {
+    return 'الأوقات حسب المنطقة الزمنية لهاتفك ($zone).';
+  }
+
+  @override
+  String get ventor_booking_slots_error => 'تعذّر تحميل الأوقات.';
+
+  @override
+  String get ventor_booking_no_times =>
+      'لا توجد أوقات متاحة في هذا اليوم. جرّب يومًا آخر.';
+
+  @override
+  String get ventor_booking_send_request => 'إرسال طلب الحجز';
+
+  @override
+  String get ventor_booking_not_charged_note =>
+      'لن يتم خصم أي مبلغ الآن. يجب أن يقبل المستمع طلبك أولًا.';
+
+  @override
+  String get ventor_booking_slot_taken =>
+      'لم يعد هذا الموعد متاحًا. يرجى اختيار موعد آخر.';
+
+  @override
+  String get ventor_booking_choose_another => 'اختر موعدًا آخر';
+
+  @override
+  String get ventor_booking_unconfirmed =>
+      'تعذّر تأكيد طلبك. تحقّق من اتصالك ومن جلساتك المحجوزة قبل المحاولة مجددًا.';
+
+  @override
+  String get ventor_booking_failed =>
+      'تعذّر إرسال طلبك. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get ventor_booking_sent_title => 'تم إرسال الطلب';
+
+  @override
+  String ventor_booking_sent_message(String name) {
+    return 'بانتظار قبول $name. ستجد الطلب ضمن جلساتك المحجوزة.';
+  }
+
+  @override
+  String get ventor_booking_sent_done => 'تم';
+
+  @override
+  String get ventor_booking_language_en => 'الإنجليزية';
+
+  @override
+  String get ventor_booking_language_ar => 'العربية';
+
+  @override
+  String get ventor_booking_language_fr => 'الفرنسية';
 }

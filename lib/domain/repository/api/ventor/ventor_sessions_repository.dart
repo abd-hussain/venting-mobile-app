@@ -1,4 +1,5 @@
 import 'package:fpdart/fpdart.dart';
+import 'package:venting_mobile_app/domain/data/api/booking_response_model.dart';
 import 'package:venting_mobile_app/domain/data/api/session_end_response_model.dart';
 import 'package:venting_mobile_app/domain/data/api/session_join_response_model.dart';
 import 'package:venting_mobile_app/domain/data/api/session_rating_response_model.dart';
@@ -7,6 +8,39 @@ import 'package:venting_mobile_app/domain/repository/api/base_repository.dart';
 
 class VentorSessionsRepository extends BaseRepository {
   const VentorSessionsRepository(super.apiClient);
+
+  /// [utcDate] is `YYYY-MM-DD` in UTC.
+  TaskEither<Exception, ListenerSlotsResponseModel> getListenerSlots({
+    required String listenerId,
+    required String utcDate,
+    required int durationMinutes,
+  }) => executeRequest(
+    request: apiClient.get<Object?>(
+      'v1/listeners/$listenerId/slots',
+      queryParams: {'date': utcDate, 'duration_minutes': durationMinutes},
+    ),
+    fromJson: ListenerSlotsResponseModel.fromJson,
+  );
+
+  TaskEither<Exception, BookSessionResponseModel> bookSession({
+    required String listenerId,
+    required int durationMinutes,
+    required DateTime scheduledAt,
+    required String speechLanguage,
+  }) => executeRequest(
+    request: apiClient.post<Object?>(
+      'v1/sessions',
+      data: <String, dynamic>{
+        'listener_id': listenerId,
+        'duration_minutes': durationMinutes,
+        'time_mode': 'scheduled',
+        'scheduled_at': scheduledAt.toUtc().toIso8601String(),
+        'call_mode': 'voice',
+        'speech_language': speechLanguage,
+      },
+    ),
+    fromJson: BookSessionResponseModel.fromJson,
+  );
 
   TaskEither<Exception, SessionJoinResponseModel> joinSession({
     required String sessionId,

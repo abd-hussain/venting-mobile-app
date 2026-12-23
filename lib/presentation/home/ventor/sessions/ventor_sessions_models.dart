@@ -180,19 +180,6 @@ class VentorSessionDurationOption {
   final bool isPopular;
 }
 
-enum VentorSessionTimeMode { nearest, scheduled }
-
-class VentorSessionTimeChoice {
-  const VentorSessionTimeChoice.nearest(this.scheduledAt)
-    : mode = VentorSessionTimeMode.nearest;
-
-  const VentorSessionTimeChoice.scheduled(this.scheduledAt)
-    : mode = VentorSessionTimeMode.scheduled;
-
-  final VentorSessionTimeMode mode;
-  final DateTime? scheduledAt;
-}
-
 enum VentorBookedSessionStatus { upcoming, live, completed, cancelled }
 
 enum VentorBookedCallMode { voice, video }
@@ -263,7 +250,6 @@ abstract final class VentorSessionsCatalog {
     VentorSessionDurationOption(minutes: 15, isPopular: false),
     VentorSessionDurationOption(minutes: 30, isPopular: true),
     VentorSessionDurationOption(minutes: 45, isPopular: false),
-    VentorSessionDurationOption(minutes: 60, isPopular: false),
   ];
 
   static const availableLanguages = <String>['English', 'Arabic', 'French'];
@@ -523,87 +509,6 @@ abstract final class VentorSessionsCatalog {
         if (allowed.contains(option.minutes)) option,
     ];
     return filtered.isEmpty ? durationOptions : filtered;
-  }
-
-  static String dayIdForWeekday(int weekday) {
-    return switch (weekday) {
-      DateTime.monday => 'mon',
-      DateTime.tuesday => 'tue',
-      DateTime.wednesday => 'wed',
-      DateTime.thursday => 'thu',
-      DateTime.friday => 'fri',
-      DateTime.saturday => 'sat',
-      _ => 'sun',
-    };
-  }
-
-  static int? parseHourLabelToMinutes(String label) {
-    final parts = label.trim().split(RegExp(r'\s+'));
-    if (parts.length < 2) return null;
-    final clock = parts[0].split(':');
-    if (clock.length < 2) return null;
-    final hourRaw = int.tryParse(clock[0]);
-    final minute = int.tryParse(clock[1]);
-    if (hourRaw == null || minute == null) return null;
-    final meridiem = parts[1].toUpperCase();
-    var hour = hourRaw % 12;
-    if (meridiem == 'PM') hour += 12;
-    return hour * 60 + minute;
-  }
-
-  /// Upcoming start times inside the listener weekly availability window.
-  static List<DateTime> availableSlots({
-    required VentorListenerAvailability availability,
-    required int durationMinutes,
-    DateTime? from,
-    int daysAhead = 14,
-    int stepMinutes = 30,
-  }) {
-    final startMinutes = parseHourLabelToMinutes(availability.fromHour);
-    final endMinutes = parseHourLabelToMinutes(availability.toHour);
-    if (startMinutes == null || endMinutes == null) return const [];
-    if (endMinutes - startMinutes < durationMinutes) return const [];
-
-    final now = from ?? DateTime.now();
-    final dayIds = availability.days.toSet();
-    final slots = <DateTime>[];
-
-    for (var dayOffset = 0; dayOffset < daysAhead; dayOffset++) {
-      final day = DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ).add(Duration(days: dayOffset));
-      if (!dayIds.contains(dayIdForWeekday(day.weekday))) continue;
-
-      for (
-        var minuteOfDay = startMinutes;
-        minuteOfDay + durationMinutes <= endMinutes;
-        minuteOfDay += stepMinutes
-      ) {
-        final slot = DateTime(
-          day.year,
-          day.month,
-          day.day,
-          minuteOfDay ~/ 60,
-          minuteOfDay % 60,
-        );
-        if (slot.isBefore(now.add(const Duration(minutes: 5)))) continue;
-        slots.add(slot);
-      }
-    }
-    return slots;
-  }
-
-  static DateTime? nearestSlot({
-    required VentorListenerAvailability availability,
-    required int durationMinutes,
-  }) {
-    final slots = availableSlots(
-      availability: availability,
-      durationMinutes: durationMinutes,
-    );
-    return slots.isEmpty ? null : slots.first;
   }
 
   static VentorFindListener? listenerById(String id) {
