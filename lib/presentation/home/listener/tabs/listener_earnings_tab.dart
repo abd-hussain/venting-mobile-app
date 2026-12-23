@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer_manager/shimmer_manager.dart';
+import 'package:venting_mobile_app/config/mvp_features.dart';
 import 'package:venting_mobile_app/di/di_container.dart';
 import 'package:venting_mobile_app/domain/data/app/listener_earnings.dart';
 import 'package:venting_mobile_app/l10n/gen/app_localizations.dart';
@@ -131,27 +132,29 @@ class _ListenerEarningsTabView extends StatelessWidget {
             rateLabel: l10n.listener_earnings_rate,
             rateValue: hourlyRateLabel,
           ),
-          const SizedBox(height: 14),
-          earnings_ui.ListenerHourlyRateTiersCard(
-            title: l10n.listener_earnings_tiers_title,
-            subtitle: l10n.listener_earnings_tiers_subtitle,
-            statsLabel: l10n.listener_earnings_tiers_stats(
-              overview.sessions,
-              _ratingLabel(overview.rating),
-            ),
-            yourTierLabel: l10n.listener_earnings_your_tier,
-            tiers: [
-              for (final tier in overview.tiers)
-                earnings_ui.ListenerHourlyRateTierRowData(
-                  name: _tierName(l10n, tier.id),
-                  requirementLabel: _tierRequirement(l10n, tier),
-                  hourlyRateLabel: l10n.listener_earnings_hourly_value(
-                    _money(tier.hourlyRate),
+          if (MvpFeatures.earningsTiers) ...[
+            const SizedBox(height: 14),
+            earnings_ui.ListenerHourlyRateTiersCard(
+              title: l10n.listener_earnings_tiers_title,
+              subtitle: l10n.listener_earnings_tiers_subtitle,
+              statsLabel: l10n.listener_earnings_tiers_stats(
+                overview.sessions,
+                _ratingLabel(overview.rating),
+              ),
+              yourTierLabel: l10n.listener_earnings_your_tier,
+              tiers: [
+                for (final tier in overview.tiers)
+                  earnings_ui.ListenerHourlyRateTierRowData(
+                    name: _tierName(l10n, tier.id),
+                    requirementLabel: _tierRequirement(l10n, tier),
+                    hourlyRateLabel: l10n.listener_earnings_hourly_value(
+                      _money(tier.hourlyRate),
+                    ),
+                    isCurrent: tier.id == overview.currentTierId,
                   ),
-                  isCurrent: tier.id == overview.currentTierId,
-                ),
-            ],
-          ),
+              ],
+            ),
+          ],
           if (!isProfileUnderReview) ...[
             const SizedBox(height: 14),
             earnings_ui.ListenerEarningsOverviewCard(

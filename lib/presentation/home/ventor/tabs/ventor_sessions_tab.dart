@@ -2,13 +2,18 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
+import 'package:shimmer_manager/shimmer_manager.dart';
+import 'package:venting_mobile_app/di/di_container.dart';
 import 'package:venting_mobile_app/l10n/gen/app_localizations.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/call/ventor_call_args.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/call/ventor_call_flow.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/profile/ventor_profile_theme.dart';
+import 'package:venting_mobile_app/presentation/home/ventor/sessions/bloc/ventor_booked_sessions/ventor_booked_sessions_bloc.dart';
+import 'package:venting_mobile_app/presentation/home/ventor/sessions/bloc/ventor_find_listeners/ventor_find_listeners_bloc.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/sessions/ventor_booked_session_details_screen.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/sessions/ventor_listener_profile_screen.dart';
 import 'package:venting_mobile_app/presentation/home/ventor/sessions/ventor_sessions_filter_sheet.dart';
@@ -38,32 +43,42 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
 
   final _searchController = TextEditingController();
   final _rng = Random();
-
-  // TODO: Load listeners / booked sessions from APIs.
-  late List<VentorFindListener> _listeners;
-  late List<VentorBookedSession> _bookedSessions;
+  late final VentorFindListenersBloc _findBloc;
+  late final VentorBookedSessionsBloc _bookedBloc;
   var _section = _SessionsSection.find;
-  var _query = '';
-  var _topicIndex = 0;
-  var _filters = const VentorSessionFilters();
+  var _bookedStarted = false;
 
   @override
   void initState() {
     super.initState();
-    _listeners = List.of(VentorSessionsCatalog.mockListeners);
-    _bookedSessions = VentorSessionsCatalog.mockBookedSessions();
+    _findBloc = diContainer<VentorFindListenersBloc>()
+      ..add(const VentorFindListenersEvent.started());
+    _bookedBloc = diContainer<VentorBookedSessionsBloc>();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _findBloc.close();
+    _bookedBloc.close();
     super.dispose();
+  }
+
+  void _ensureBookedStarted() {
+    if (_bookedStarted) return;
+    _bookedStarted = true;
+    _bookedBloc.add(const VentorBookedSessionsEvent.started());
   }
 
   /// Switches to the Find listeners section (e.g. from profile favorites).
   void showFindSection() {
     if (_section == _SessionsSection.find) return;
     setState(() => _section = _SessionsSection.find);
+  }
+
+  void _showBookedSection() {
+    _ensureBookedStarted();
+    setState(() => _section = _SessionsSection.booked);
   }
 
   String _topicLabel(VentingMobLocalizations l10n, String id) {
@@ -119,17 +134,8 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
     }
   }
 
-  List<VentorFindListener> get _filtered {
-    return VentorSessionsCatalog.filterListeners(
-      source: _listeners,
-      query: _query,
-      topicId: VentorSessionsCatalog.topicIds[_topicIndex],
-      filters: _filters,
-    );
-  }
-
-  List<VentorBookedSession> get _sortedBooked {
-    final list = List.of(_bookedSessions);
+  List<VentorBookedSession> _sortedBooked(List<VentorBookedSession> sessions) {
+    final list = List.of(sessions);
     int rank(VentorBookedSessionStatus status) => switch (status) {
       VentorBookedSessionStatus.live => 0,
       VentorBookedSessionStatus.upcoming => 1,
@@ -150,32 +156,22 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
     return list;
   }
 
-  void _updateFavorite(VentorFindListener updated) {
-    setState(() {
-      _listeners = [
-        for (final listener in _listeners)
-          if (listener.id == updated.id) updated else listener,
-      ];
-    });
-  }
-
-  Future<void> _openFilters() async {
+  Future<void> _openFilters(VentorSessionFilters current) async {
     final next = await showVentorSessionsFilterSheet(
       context: context,
-      initial: _filters,
+      initial: current,
     );
     if (!mounted || next == null) return;
-    setState(() => _filters = next);
+    _findBloc.add(VentorFindListenersEvent.filtersChanged(next));
   }
 
-  void _onSurpriseMe() {
-    final pool = _filtered.isNotEmpty ? _filtered : _listeners;
-    if (pool.isEmpty) return;
-    final pick = pool[_rng.nextInt(pool.length)];
+  void _onSurpriseMe(List<VentorFindListener> listeners) {
+    if (listeners.isEmpty) return;
+    final pick = listeners[_rng.nextInt(listeners.length)];
     openVentorListenerProfileScreen(
       context: context,
       listener: pick,
-      onFavoriteChanged: _updateFavorite,
+      onFavoriteChanged: _onFavoriteChangedFromProfile,
     );
   }
 
@@ -207,11 +203,11 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
     VentingMobLocalizations l10n,
     VentorBookedSession session,
   ) {
-    if (session.isInstant && session.status == VentorBookedSessionStatus.live) {
-      return l10n.ventor_sessions_booked_instant_now;
+    if (session.status == VentorBookedSessionStatus.live) {
+      return l10n.ventor_home_upcoming_live_now;
     }
     final at = session.scheduledAt;
-    if (at == null) return l10n.ventor_sessions_time_summary_instant;
+    if (at == null) return '—';
     final locale = Localizations.localeOf(context).toString();
     return '${DateFormat.MMMEd(locale).format(at)} · '
         '${DateFormat.jm(locale).format(at)}';
@@ -244,12 +240,7 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
         session: session,
       );
       if (!mounted || updated == null) return;
-      setState(() {
-        _bookedSessions = [
-          for (final item in _bookedSessions)
-            if (item.id == updated.id) updated else item,
-        ];
-      });
+      _bookedBloc.add(VentorBookedSessionsEvent.sessionUpdated(updated));
       return;
     }
 
@@ -268,37 +259,40 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
   }
 
   Future<void> _onJoinLive(VentorBookedSession session) async {
-    final listener = VentorSessionsCatalog.listenerById(session.listenerId);
     final completed = await openVentorCallFlow(
       context: context,
       args: VentorCallArgs(
         sessionId: session.id,
         listenerName: session.listenerName,
         listenerAvatarUrl: session.listenerAvatarUrl,
-        listenerRating: listener?.rating ?? 4.9,
+        listenerRating: 0,
         durationMinutes: session.durationMinutes,
         isVideoCall: session.callMode == VentorBookedCallMode.video,
         speechLanguage: session.speechLanguage,
       ),
     );
     if (!mounted || completed != true) return;
-    setState(() {
-      _bookedSessions = [
-        for (final item in _bookedSessions)
-          if (item.id == session.id)
-            item.copyWith(status: VentorBookedSessionStatus.completed)
-          else
-            item,
-      ];
-    });
+    _bookedBloc.add(
+      VentorBookedSessionsEvent.sessionUpdated(
+        session.copyWith(status: VentorBookedSessionStatus.completed),
+      ),
+    );
     VentorHomeShell.goToDashboard(context);
   }
 
-  List<Widget> _findChildren(VentingMobLocalizations l10n) {
+  void _onFavoriteChangedFromProfile(VentorFindListener updated) {
+    _findBloc.add(VentorFindListenersEvent.listenerFavoriteUpdated(updated));
+  }
+
+  List<Widget> _findChildren(
+    VentingMobLocalizations l10n,
+    VentorFindListenersState findState,
+  ) {
     final topicLabels = [
       for (final id in VentorSessionsCatalog.topicIds) _topicLabel(l10n, id),
     ];
-    final listeners = _filtered;
+    final listeners = findState.listeners;
+
     return [
       Text(
         l10n.ventor_sessions_subtitle,
@@ -312,15 +306,17 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
       VentorSessionsSearchBar(
         controller: _searchController,
         hint: l10n.ventor_sessions_search_hint,
-        onChanged: (value) => setState(() => _query = value),
-        onFilterTap: _openFilters,
-        filterActive: !_filters.isDefault,
+        onChanged: (value) =>
+            _findBloc.add(VentorFindListenersEvent.queryChanged(value)),
+        onFilterTap: () => _openFilters(findState.filters),
+        filterActive: !findState.filters.isDefault,
       ),
       const SizedBox(height: 14),
       VentorTopicChips(
         labels: topicLabels,
-        selectedIndex: _topicIndex,
-        onSelected: (index) => setState(() => _topicIndex = index),
+        selectedIndex: findState.topicIndex,
+        onSelected: (index) =>
+            _findBloc.add(VentorFindListenersEvent.topicChanged(index)),
       ),
       const SizedBox(height: 20),
       Text(
@@ -332,7 +328,43 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
         ),
       ),
       const SizedBox(height: 8),
-      if (listeners.isEmpty)
+      if (findState.isLoadingOrInitial)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 12),
+          child: _FindListenersShimmer(),
+        )
+      else if (findState.isLoadFailure)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 28),
+          child: Column(
+            children: [
+              Text(
+                findState.errorMessage.isNotEmpty
+                    ? findState.errorMessage
+                    : l10n.common_unknown_error,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  color: VentorProfileTheme.muted,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () =>
+                    _findBloc.add(const VentorFindListenersEvent.retryLoad()),
+                child: Text(
+                  l10n.common_retry,
+                  style: GoogleFonts.inter(
+                    color: SplashColors.purpleMid,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        )
+      else if (listeners.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 28),
           child: Column(
@@ -373,12 +405,14 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
               openVentorListenerProfileScreen(
                 context: context,
                 listener: listener,
-                onFavoriteChanged: _updateFavorite,
+                onFavoriteChanged: _onFavoriteChangedFromProfile,
               );
             },
             onFavorite: () {
-              _updateFavorite(
-                listener.copyWith(isFavorite: !listener.isFavorite),
+              _findBloc.add(
+                VentorFindListenersEvent.favoriteToggled(
+                  listenerId: listener.id,
+                ),
               );
             },
           ),
@@ -388,13 +422,16 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
       VentorSurpriseMeCard(
         title: l10n.ventor_sessions_surprise_title,
         buttonLabel: l10n.ventor_sessions_surprise_cta,
-        onTap: _onSurpriseMe,
+        onTap: () => _onSurpriseMe(listeners),
       ),
     ];
   }
 
-  List<Widget> _bookedChildren(VentingMobLocalizations l10n) {
-    final booked = _sortedBooked;
+  List<Widget> _bookedChildren(
+    VentingMobLocalizations l10n,
+    VentorBookedSessionsState bookedState,
+  ) {
+    final booked = _sortedBooked(bookedState.sessions);
     return [
       Text(
         l10n.ventor_sessions_booked_subtitle,
@@ -405,7 +442,44 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
         ),
       ),
       const SizedBox(height: 16),
-      if (booked.isEmpty)
+      if (bookedState.isLoadingOrInitial)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 12),
+          child: _BookedSessionsShimmer(),
+        )
+      else if (bookedState.isLoadFailure)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 28),
+          child: Column(
+            children: [
+              Text(
+                bookedState.errorMessage.isNotEmpty
+                    ? bookedState.errorMessage
+                    : l10n.common_unknown_error,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  color: VentorProfileTheme.muted,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () => _bookedBloc.add(
+                  const VentorBookedSessionsEvent.retryLoad(),
+                ),
+                child: Text(
+                  l10n.common_retry,
+                  style: GoogleFonts.inter(
+                    color: SplashColors.purpleMid,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        )
+      else if (booked.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 36),
           child: Column(
@@ -492,37 +566,150 @@ class VentorSessionsTabState extends State<VentorSessionsTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = VentingMobLocalizations.of(context);
-    final children = _section == _SessionsSection.find
-        ? _findChildren(l10n)
-        : _bookedChildren(l10n);
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _overlayStyle,
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-          children: [
-            Text(
-              l10n.ventor_sessions_title,
-              style: GoogleFonts.inter(
-                color: Colors.white,
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                height: 1.15,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: _findBloc),
+        BlocProvider.value(value: _bookedBloc),
+      ],
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _overlayStyle,
+        child: SafeArea(
+          child: BlocBuilder<VentorFindListenersBloc, VentorFindListenersState>(
+            builder: (context, findState) {
+              return BlocBuilder<
+                VentorBookedSessionsBloc,
+                VentorBookedSessionsState
+              >(
+                builder: (context, bookedState) {
+                  final children = _section == _SessionsSection.find
+                      ? _findChildren(l10n, findState)
+                      : _bookedChildren(l10n, bookedState);
+
+                  return BlocListener<
+                    VentorFindListenersBloc,
+                    VentorFindListenersState
+                  >(
+                    listenWhen: (previous, current) =>
+                        previous.favoriteErrorMessage !=
+                            current.favoriteErrorMessage &&
+                        current.favoriteErrorMessage.isNotEmpty,
+                    listener: (context, state) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(state.favoriteErrorMessage),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                    child: RefreshIndicator(
+                      onRefresh: _section == _SessionsSection.find
+                          ? () async {
+                              _findBloc.add(
+                                const VentorFindListenersEvent.refreshRequested(),
+                              );
+                              await _findBloc.stream.firstWhere(
+                                (s) => !s.isRefreshing,
+                              );
+                            }
+                          : () async {
+                              _ensureBookedStarted();
+                              _bookedBloc.add(
+                                const VentorBookedSessionsEvent.refreshRequested(),
+                              );
+                              await _bookedBloc.stream.firstWhere(
+                                (s) => !s.isRefreshing,
+                              );
+                            },
+                      color: SplashColors.purpleMid,
+                      backgroundColor: const Color(0xFF1C1826),
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                        children: [
+                          Text(
+                            l10n.ventor_sessions_title,
+                            style: GoogleFonts.inter(
+                              color: Colors.white,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              height: 1.15,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          VentorSessionsSectionTabs(
+                            findSelected: _section == _SessionsSection.find,
+                            findLabel: l10n.ventor_sessions_tab_find,
+                            bookedLabel: l10n.ventor_sessions_tab_booked,
+                            onFind: () => setState(
+                              () => _section = _SessionsSection.find,
+                            ),
+                            onBooked: _showBookedSection,
+                          ),
+                          const SizedBox(height: 16),
+                          ...children,
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FindListenersShimmer extends StatelessWidget {
+  const _FindListenersShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: Colors.white.withValues(alpha: 0.08),
+      highlightColor: Colors.white.withValues(alpha: 0.16),
+      child: Column(
+        children: List.generate(
+          3,
+          (_) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Container(
+              height: 120,
+              decoration: BoxDecoration(
+                color: VentorProfileTheme.cardFill,
+                borderRadius: BorderRadius.circular(18),
               ),
             ),
-            const SizedBox(height: 14),
-            VentorSessionsSectionTabs(
-              findSelected: _section == _SessionsSection.find,
-              findLabel: l10n.ventor_sessions_tab_find,
-              bookedLabel: l10n.ventor_sessions_tab_booked,
-              onFind: () => setState(() => _section = _SessionsSection.find),
-              onBooked: () =>
-                  setState(() => _section = _SessionsSection.booked),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BookedSessionsShimmer extends StatelessWidget {
+  const _BookedSessionsShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: Colors.white.withValues(alpha: 0.08),
+      highlightColor: Colors.white.withValues(alpha: 0.16),
+      child: Column(
+        children: List.generate(
+          3,
+          (_) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Container(
+              height: 132,
+              decoration: BoxDecoration(
+                color: VentorProfileTheme.cardFill,
+                borderRadius: BorderRadius.circular(18),
+              ),
             ),
-            const SizedBox(height: 16),
-            ...children,
-          ],
+          ),
         ),
       ),
     );
